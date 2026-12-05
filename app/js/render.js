@@ -41,10 +41,12 @@ export function createRenderer(canvas) {
     canvas.style.width = w + 'px';
     canvas.style.height = h + 'px';
 
-    const size = Math.min(w, h);
-    view.s = size / W;
-    view.ox = (w - size) / 2;
-    view.oy = h > w * 1.15 ? (h - size) * 0.40 : (h - size) / 2;
+    // portrait phones: crop the world box horizontally so the system fills the screen
+    const portrait = h > w * 1.15;
+    const boxW = portrait ? 780 : W;
+    view.s = Math.min(w / boxW, h / W);
+    view.ox = (w - W * view.s) / 2 + (portrait ? 10 : 0);
+    view.oy = portrait ? h * 0.46 - 470 * view.s : (h - W * view.s) / 2;
 
     // starfield in screen space
     const n = Math.max(90, Math.min(260, Math.round((w * h) / 8200)));
@@ -192,6 +194,14 @@ export function createRenderer(canvas) {
       const spr = planetSprite(p.color);
       const dr = r * (1 + p.pulse * 0.22);
       ctx.drawImage(spr, px - dr, py - dr, dr * 2, dr * 2);
+      // faint gravity-well ring: shows the score band around the planet
+      ctx.save();
+      ctx.strokeStyle = hexA(p.color, 0.09);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(px, py, r * 2.6, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
       // score pulse ring
       if (p.pulse > 0.02) {
         ctx.save();
@@ -357,7 +367,7 @@ export function createRenderer(canvas) {
     ctx.translate(fx.shakeX, fx.shakeY);
     drawSun(t, run, reduced);
     drawPlanets(t, run);
-    drawLauncher(t, run, reduced);
+    if (opts.state !== 'gameover') drawLauncher(t, run, reduced);
     drawAim(run, aim, t);
     drawProbe(run, t, reduced);
     fx.draw(ctx, view);

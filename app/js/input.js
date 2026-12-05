@@ -6,11 +6,13 @@ export function bindInput(canvas, handlers) {
 
   let down = false;
   let downId = -1;
+  let downSX = 0, downSY = 0;
 
   canvas.addEventListener('pointerdown', (e) => {
     if (down) return;
     down = true;
     downId = e.pointerId;
+    downSX = e.clientX; downSY = e.clientY;
     try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* stale or synthetic pointer id */ }
     handlers.onGesture();
     const [wx, wy] = handlers.toWorld(e.clientX, e.clientY);
@@ -28,8 +30,9 @@ export function bindInput(canvas, handlers) {
     if (!down || e.pointerId !== downId) return;
     down = false;
     downId = -1;
+    const moved = Math.hypot(e.clientX - downSX, e.clientY - downSY);
     const [wx, wy] = handlers.toWorld(e.clientX, e.clientY);
-    handlers.onUp(wx, wy);
+    handlers.onUp(wx, wy, moved);
   };
   canvas.addEventListener('pointerup', up);
   canvas.addEventListener('pointercancel', up);

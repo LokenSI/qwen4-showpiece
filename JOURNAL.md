@@ -23,3 +23,15 @@ setPointerCapture in try/catch and set touch-action:none on the canvas.
 Lesson: playwright-cli `click` takes a selector and `mousedown` takes no coords — use
 mousemove x y / mousedown / mouseup for drags; my "broken input" was bad CLI syntax, not the game.
 Next: commit, then playtester QA round 01.
+## 22:32 — QA round 01 fixes (all majors + minors addressed)
+- Majors: radial scrim behind .screen text (readable over sun/planets); gameover gets "SCORE" label + dark-shadowed
+  gold number; loss now has ring+shake+flash+hint ("lost to space · stay in the system"), crash gets its own hint
+  ("crashed · pass beside a planet, not through"); coarse-pointer devices get "tap to begin"/"tap — fly again" CTA.
+- Minors: bare click no longer spends a probe (moved<14px → hint); gameover CTA reworded "fly again"; one-time
+  keyboard hint on first arrow; faint score-band ring around planets; launcher hidden on gameover; portrait crop
+  (boxW 780, launcher +10px gutter) fills phone screens; hint wraps instead of overflowing at 390px; CLOSE/popText
+  offsets separated.
+- Verified: click-guard hint, 3 losses → gameover shot, phone crash + wrapped hint, console 0 messages.
+- Note: my earlier "pointer input broken" was wrong playwright-cli syntax (click takes a selector; drags are
+  mousemove/mousedown/mousemove/mouseup), not a game bug. Input now also guards stale pointer ids.
+- Next: M2 look and feel (sun corona tightening, palette/motion pass), then art-director QA #02.
