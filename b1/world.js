@@ -168,9 +168,9 @@ export function createWorld(hooks = {}) {
     }
   }
 
-  function ring(rn, v, maxRn, color, w, alpha = 0.8) {
+  function ring(rn, v, maxRn, color, w, alpha = 0.8, soft = false) {
     if (W.rings.length > 14) W.rings.shift();
-    W.rings.push({ rn, v, maxRn, color, w, alpha, t: 0 });
+    W.rings.push({ rn, v, maxRn, color, w, alpha, soft, t: 0 });
   }
 
   W.burst = burst;   // exposed for main.js (ignition)
@@ -183,8 +183,14 @@ export function createWorld(hooks = {}) {
     if (W.mode !== 'playing') W.level = Math.min(W.level, 4); // attract stays calm
     const extra = 1 + (W.level % 2);
     for (let i = 0; i < extra && W.shards.length < CFG.SHARDS_MAX; i++) spawnShard();
-    ring(0.08, 0.5, 1.05, 'gold', 3, 0.9);
-    if (W.mode === 'playing') hooks.onLevel?.(W.level);
+    // The level ring is punctuation for a real run only: in attract the ghost
+    // levels up every ~12 sparks and the crisp gold circle cut a perfect ring
+    // through the wordmark (art direction 05, top-3 #1). The toast hook is
+    // playing-only for the same reason.
+    if (W.mode === 'playing') {
+      ring(0.08, 0.5, 1.05, 'gold', 3, 0.9);
+      hooks.onLevel?.(W.level);
+    }
   }
 
   function startOD() {
@@ -413,7 +419,20 @@ export function createWorld(hooks = {}) {
     W.beatT += dt;
     if (W.beatT >= W.beatPeriod) {
       W.beatT -= W.beatPeriod;
-      ring(0.1, 0.4, 1.06, W.od > 0 ? 'gold' : 'amber', 2.4, 0.5);
+      // The per-beat ripple is a band of light, not a drawn circle (soft ring),
+      // and only in a real run: in attract it swept through the wordmark and
+      // the type stack (art direction 04, finding 1). The star's own pulse
+      // (corona + halo bloom) still breathes in every mode.
+      // Not in OD: the gold corona already carries the beat there, and the soft
+      // gold band stacked on it read as a muddy tan bubble (art direction 05).
+      // One breath live at a time (art direction 06, top-3 #1): the ripple's
+      // ~2.4 s life outlasts the beat period, so beats used to stack into
+      // concentric rings on the corona. Round 07 (top-3 #1): peak alpha cut
+      // 1.4 → 0.85 — with the wider, later, cyan-white band in render.js the
+      // breath reads as light leaving the star, never a rim.
+      if (W.mode === 'playing' && W.od <= 0 && !W.rings.some(r => r.soft)) {
+        ring(0.1, 0.4, 1.06, 'breath', 2.4, 0.85, true);
+      }
     }
 
     if (W.ghost) aiThink(dt);

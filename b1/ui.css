@@ -91,6 +91,7 @@ html, body {
   display: flex;
   gap: 14px;
   align-items: center;
+  transition: opacity .4s ease;
 }
 
 #lives { display: flex; gap: 8px; }
@@ -229,6 +230,37 @@ html, body {
   }
 }
 
+/* Hero overlays compose as a full poster at every viewport (art direction 05,
+   top-3 #2/#3; #paused joined in 06, top-3 #2 — its centred bed smudged the
+   star): the type column spreads into the bands and the star itself —
+   un-veiled, incandescent — is the hero mid-frame. Legibility lives on a bed
+   confined to the bottom text band plus the type's own shadows. */
+#title .plate, #over .plate, #paused .plate {
+  height: 100%;
+  width: 100%;
+  justify-content: flex-start;
+  padding: 0 clamp(16px, 4vw, 72px);
+  background: radial-gradient(ellipse 72% 24% at 50% 90%,
+    rgba(3, 4, 12, .66), rgba(3, 4, 12, 0) 74%);
+}
+
+/* portrait phones: keep the bottom type column clear of the mute button and
+   the home-indicator band. The poster bands ride higher still (art direction
+   07, top-3 #3): the ~190px attract void and ~140px over island between corona
+   and type read as navy islands, not one rhythm. Heights pull in and the
+   heading nudge re-scales below, so the wordmark holds its place while the
+   bottom band rides up under the star's corona. */
+@media (max-width: 480px) and (orientation: portrait) {
+  #title .plate, #paused .plate { height: 76vh; }
+  #over .plate { height: 68vh; }
+  /* lift the bottom type band out of the corona-to-subtitle void (art direction
+     08, minor #1 — ~190px of near-empty navy on the attract poster): the
+     auto-margin band rides ~76px up under the star while the wordmark keeps its
+     place, so all three portrait posters share one rhythm. Must FOLLOW the base
+     plate rule — same specificity, later wins. */
+  #title .plate, #paused .plate { padding-bottom: clamp(48px, 9vh, 96px); }
+}
+
 #over h2 {
   margin: 0;
   font-size: clamp(30px, 6vw, 64px);
@@ -248,12 +280,32 @@ html, body {
   text-shadow: 0 2px 16px rgba(2, 4, 12, .85);
 }
 
+/* wordmark into the upper band, closing the navy gap to the star (art direction
+   05, top-3 #3); must FOLLOW the base h1/h2 rules — same specificity, later
+   wins. sub + start sink into the bottom band via margin-top: auto; #paused
+   has no .sub, so its resume line sinks itself. */
+#title h1, #over h2, #paused h2 { margin-top: clamp(40px, 14vh, 160px); }
+#title .sub, #over .sub { margin-top: auto; }
+#paused .start { margin-top: auto; }
+
+/* portrait nudge re-scale (art direction 07, top-3 #3): the plates pulled in
+   above, so the 14vh nudge would carry the wordmark down toward the corona.
+   10vh holds the wordmark's place (≈85 px clearance to the faint corona at
+   390×844) while the bottom band rides up to ≈115–150 px under the star —
+   one rhythm, not three islands. Must FOLLOW the base nudge rule — same
+   specificity, later wins. */
+@media (max-width: 480px) and (orientation: portrait) {
+  #title h1, #over h2, #paused h2 { margin-top: clamp(30px, 10vh, 120px); }
+}
+
 .sub {
   margin: 0;
-  font-size: clamp(12px, 1.7vw, 17px);
+  /* the hook promise: legible at a glance on phones, not 12px dim type
+     (art direction 06, first-impression note) */
+  font-size: clamp(13px, 1.7vw, 17px);
   letter-spacing: .3em;
   text-indent: .3em;
-  color: #a9b9d9;
+  color: #b6c4e2;
   font-variant-numeric: tabular-nums;
   text-wrap: balance;
   text-shadow: 0 1px 10px rgba(0, 0, 0, .85), 0 0 3px rgba(0, 0, 0, .9);
@@ -281,6 +333,9 @@ body[data-state="attract"] #topright { opacity: 0; }
 body[data-state="playing"] #title { opacity: 0; visibility: hidden; }
 body[data-state="over"] #title { opacity: 0; visibility: hidden; }
 body[data-state="over"] #scorebox { opacity: 0; }   /* the overlay states the score; don't duplicate it */
+/* the over poster is the shareable frame: no leftover HUD furniture
+   (art direction 06, top-3 #2) — the run is over, the overlay tells the story */
+body[data-state="over"] #topright { opacity: 0; }
 
 /* ---------- mute button ---------- */
 
@@ -305,7 +360,9 @@ body[data-state="over"] #scorebox { opacity: 0; }   /* the overlay states the sc
 #mute .slash { opacity: 0; transition: opacity .2s ease; }
 #mute.muted { color: #5a678a; }
 #mute.muted .wave { opacity: .25; }
-#mute.muted .slash { opacity: 1; stroke: var(--danger); }
+/* cyan-white slash, not the danger family (art direction 08, minor #3): the
+   shard/magenta family belongs to threats, not to a calm control */
+#mute.muted .slash { opacity: 1; stroke: #cfe8ff; }
 
 /* ---------- animations ---------- */
 

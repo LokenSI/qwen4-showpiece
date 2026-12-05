@@ -41,6 +41,10 @@ const RING_COLORS = {
   amber: 'rgba(255,179,92,', gold: 'rgba(255,201,77,',
   mint: 'rgba(109,255,201,', cyan: 'rgba(89,232,255,',
   danger: 'rgba(255,77,126,',
+  // the star's beat breath: cyan-white light. Warm white at low alpha over navy
+  // desaturated to grey and read as a drawn rim — the one off-family note in the
+  // system (art direction 07, top-3 #1).
+  breath: 'rgba(206,236,255,',
 };
 
 export function createRenderer(canvas) {
@@ -143,26 +147,36 @@ export function createRenderer(canvas) {
   // ---------- pieces ----------
 
   function drawStar(W) {
+    // Pulse amplitude is generous (art direction 07, top-3 #2): the namesake beat
+    // must read at a glance on the attract poster within the first seconds —
+    // corona radius AND sprite alpha AND the halo bloom all swing together, so a
+    // scroller sees the star beating, not just a player watching the corona.
     const pulse = W.reduced ? 0.5 : 0.5 + 0.5 * Math.sin((W.t / W.beatPeriod) * TAU - Math.PI / 2);
-    const coreR = arenaR * 0.1 * (1 + 0.07 * pulse);
-    const corona = arenaR * (0.5 + 0.06 * pulse) * (W.od > 0 ? 1.15 : 1);
+    const coreR = arenaR * 0.1 * (1 + 0.1 * pulse);
+    const corona = arenaR * (0.5 + 0.08 * pulse) * (W.od > 0 ? 1.15 : 1);
     ctx.globalCompositeOperation = 'lighter';
     // wide, faint halo first, then a tighter denser corona so the star reads
     // as a bright body rather than a diffuse smudge
-    drawSprite(W.od > 0 ? SPRITES.gold : SPRITES.amber, cx, cy, corona * 2, 0.4 + 0.14 * pulse);
-    drawSprite(W.od > 0 ? SPRITES.gold : SPRITES.amber, cx, cy, corona * 1.05, 0.5 + 0.2 * pulse);
+    drawSprite(W.od > 0 ? SPRITES.gold : SPRITES.amber, cx, cy, corona * 2, 0.38 + 0.18 * pulse);
+    drawSprite(W.od > 0 ? SPRITES.gold : SPRITES.amber, cx, cy, corona * 1.05, 0.46 + 0.26 * pulse);
     drawSprite(SPRITES.white, cx, cy, coreR * 3.4, 0.95);
     if (W.mode !== 'playing') {
-      // overlays sit over the star: push the corona hotter so it still reads
-      // incandescent through the UI's dark plate (art direction, round 02)
-      drawSprite(SPRITES.white, cx, cy, coreR * 4.2, 0.4);
-      drawSprite(W.od > 0 ? SPRITES.gold : SPRITES.amber, cx, cy, corona * 1.5, 0.3);
+      // overlays sit over the star: the plate's veil dims it, so warm the corona
+      // back up. No extra white sprite — stacked white under the veil saturated
+      // into a flat grey disc behind the type (art direction 04, finding 3).
+      drawSprite(W.od > 0 ? SPRITES.gold : SPRITES.amber, cx, cy, corona * 1.4, 0.34);
     }
+    // beat halo: a soft band of light around the core, breathing with the pulse —
+    // light, not a drawn circle (art direction 04, finding 1). Radius swings wide
+    // (2.25→2.9 coreR) and the gradient alpha doubles its swing (0.04→0.14).
+    const haloR = coreR * (2.25 + 0.65 * pulse);
+    const hg = ctx.createRadialGradient(cx, cy, haloR * 0.45, cx, cy, haloR * 1.45);
+    hg.addColorStop(0, 'rgba(255,206,150,0)');
+    hg.addColorStop(0.55, `rgba(255,206,150,${(0.04 + 0.1 * pulse).toFixed(3)})`);
+    hg.addColorStop(1, 'rgba(255,206,150,0)');
+    ctx.fillStyle = hg;
+    ctx.beginPath(); ctx.arc(cx, cy, haloR * 1.45, 0, TAU); ctx.fill();
     ctx.globalCompositeOperation = 'source-over';
-    // beat halo: a thin warm ring breathing with the pulse
-    ctx.strokeStyle = `rgba(255,206,150,${(0.08 + 0.1 * pulse).toFixed(3)})`;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.arc(cx, cy, coreR * (2.1 + 0.25 * pulse), 0, TAU); ctx.stroke();
     // solid core with soft edge
     const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, coreR);
     g.addColorStop(0, '#fffef8');
@@ -177,6 +191,30 @@ export function createRenderer(canvas) {
     for (const r of W.rings) {
       const k = 1 - r.rn / r.maxRn;
       const col = RING_COLORS[r.color] || RING_COLORS.cyan;
+      if (r.soft) {
+        // a band of light, not a line: radial gradient, alpha and width falling
+        // as the ripple expands — the star breathing outward (art direction 04).
+        // Inside the corona plateau (≈0.5–0.59 arenaR) the additive band stacked
+        // with the corona gradient into a tan bubble / concentric tree-rings on
+        // the hero star (art direction 06, top-3 #1). Round 07: the narrow warm
+        // band still resolved into a grey rim with a dark moat, so the band is
+        // ~2× wider, fades in later (rn 0.62→0.80, well outside the plateau),
+        // tints cyan-white, and peaks ~40% lower with a gentler k^1.5 falloff —
+        // a wash of light leaving the star, never geometry drawn on it.
+        const rr = r.rn * arenaR;
+        const band = arenaR * (0.06 + 0.09 * k);
+        const f = (r.rn - 0.62) / 0.18;
+        const fade = f <= 0 ? 0 : f >= 1 ? 1 : f * f * (3 - 2 * f);
+        const a = r.alpha * k * Math.sqrt(k) * fade;
+        if (a < 0.005 || rr <= band) continue;
+        const g = ctx.createRadialGradient(cx, cy, rr - band, cx, cy, rr + band);
+        g.addColorStop(0, col + '0)');
+        g.addColorStop(0.5, col + a.toFixed(3) + ')');
+        g.addColorStop(1, col + '0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(cx, cy, rr + band, 0, TAU); ctx.fill();
+        continue;
+      }
       ctx.strokeStyle = col + (r.alpha * k).toFixed(3) + ')';
       ctx.lineWidth = r.w * (0.6 + 0.4 * k);
       ctx.beginPath();
