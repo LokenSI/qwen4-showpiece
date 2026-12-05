@@ -171,17 +171,32 @@ html, body {
   position: fixed;
   inset: 0;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: clamp(10px, 2vh, 22px);
   pointer-events: none;
   text-align: center;
   padding: 24px;
   transition: opacity .5s ease;
-  /* scrim so text never fights the star corona behind it */
-  background: radial-gradient(ellipse 74% 58% at 50% 50%,
-              rgba(3, 4, 12, .55), rgba(3, 4, 12, 0) 74%);
+  /* no global scrim: a full-frame veil turns the namesake star into mud.
+     Legibility lives on .plate below, tight to the type instead. */
+}
+
+/* tight dark bed behind the text column only, so the corona stays
+   incandescent around the wordmark (art direction, round 02). The bed's
+   centre sits below the wordmark: the star core stays un-veiled between
+   the letters, the sub/start lines get their legibility plate. */
+.plate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(10px, 2vh, 22px);
+  max-width: 100%;
+  padding: clamp(16px, 3.4vh, 30px) clamp(26px, 7vw, 72px);
+  background:
+    radial-gradient(ellipse 76% 40% at 50% 74%,
+      rgba(3, 4, 12, .72), rgba(3, 4, 12, 0) 70%),
+    radial-gradient(ellipse 60% 58% at 50% 56%,
+      rgba(3, 4, 12, .34), rgba(3, 4, 12, 0) 76%);
 }
 
 .overlay.hidden { opacity: 0; visibility: hidden; }
@@ -193,7 +208,8 @@ html, body {
   letter-spacing: .44em;
   text-indent: .44em;
   color: #f4f9ff;
-  text-shadow: 0 0 34px rgba(89, 232, 255, .45), 0 0 90px rgba(89, 232, 255, .2);
+  text-shadow: 0 0 34px rgba(89, 232, 255, .45), 0 0 90px rgba(89, 232, 255, .2),
+               0 2px 16px rgba(2, 4, 12, .8);
   animation: breathe 4.5s ease-in-out infinite;
 }
 
@@ -292,8 +308,8 @@ body[data-state="over"] #scorebox { opacity: .55; }
 }
 
 @keyframes breathe {
-  0%, 100% { text-shadow: 0 0 34px rgba(89, 232, 255, .45), 0 0 90px rgba(89, 232, 255, .2); }
-  50% { text-shadow: 0 0 44px rgba(89, 232, 255, .65), 0 0 120px rgba(89, 232, 255, .3); }
+  0%, 100% { text-shadow: 0 0 34px rgba(89, 232, 255, .45), 0 0 90px rgba(89, 232, 255, .2), 0 2px 16px rgba(2, 4, 12, .8); }
+  50% { text-shadow: 0 0 44px rgba(89, 232, 255, .65), 0 0 120px rgba(89, 232, 255, .3), 0 2px 16px rgba(2, 4, 12, .8); }
 }
 
 @keyframes odpulse {
