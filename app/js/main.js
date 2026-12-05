@@ -108,6 +108,9 @@ function enterGameover() {
     best = run.score;
     try { localStorage.setItem('perihelion.best', String(best)); } catch (e) { /* ignore */ }
   }
+  // QA07 minor 1: the in-play HUD's BEST follows the live best the moment the
+  // run ends — it used to stay stale until a page reload.
+  bestEl.textContent = String(best);
   finalScoreEl.textContent = String(run.score);
   finalBestEl.textContent = 'BEST ' + best;
   syncUI();
@@ -187,12 +190,14 @@ function handleEvent(e) {
       fx.hitstop(0.07);
       // QA05: the hint names what actually killed the probe — sun crashes were
       // being told the planet lesson.
-      showHint(
-        e.cause === 'sun'
-          ? 'burned · bend the arc around the flame'
-          : 'crashed · pass beside a planet, not through',
-        2600
-      );
+      // QA07 minor 3: the impact and any score pop read first; the lesson
+      // lands half a second later, and only if the run is still going.
+      const deathHint = e.cause === 'sun'
+        ? 'burned · bend the arc around the flame'
+        : 'crashed · pass beside a planet, not through';
+      setTimeout(() => {
+        if (state === 'playing' && !paused) showHint(deathHint, 2600);
+      }, 520);
       kbTouched = false;   // no ghost keyboard preview after respawn (QA05)
       audio.crash();
       break;
@@ -201,7 +206,10 @@ function handleEvent(e) {
       fx.ring(e.x, e.y, '#8fb7ff', 16, 14);
       fx.shake(3);
       fx.flash(0.05, '#8fb7ff');
-      showHint('lost to space · stay in the system', 2600);
+      // QA07 minor 3: staggered like the crash hint — the loss reads first.
+      setTimeout(() => {
+        if (state === 'playing' && !paused) showHint('lost to space · stay in the system', 2600);
+      }, 520);
       kbTouched = false;
       audio.lost();
       break;

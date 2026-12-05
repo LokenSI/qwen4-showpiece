@@ -23,7 +23,7 @@ export function createRenderer(canvas) {
 
   // aim preview buffer: up to 1080 path points (2 floats each) + slack
   const previewBuf = new Float32Array(2400);
-  const aimStats = { minD: new Float32Array(16), bestStep: new Int32Array(16), crashed: 0, hitJ: -1, endX: 0, endY: 0 };
+  const aimStats = { minD: new Float32Array(16), bestStep: new Int32Array(16), crashed: 0, hitJ: -1, crashStep: -1, endX: 0, endY: 0 };
   const PREVIEW_STEPS = 1080;   // 1080 * (1/240) = 4.5 s of flight previewed
 
   // dust motes (procedural, no state)
@@ -347,13 +347,18 @@ export function createRenderer(canvas) {
     // ring where the planet WILL BE at closest approach — planets orbit at
     // arcade speed, so a ring at their current position decays out of the
     // graze window before the probe arrives.
+    // QA07: the ring is a payout promise — only ring a planet whose closest
+    // approach happens BEFORE the path dies, or the player is promised a graze
+    // the flight can never collect (ring beyond the crash point).
+    const endStep = aimStats.crashed ? aimStats.crashStep : PREVIEW_STEPS;
     let gi = -1;
     for (let j = 0; j < np; j++) {
       if (j === aimStats.hitJ) continue;
+      if (aimStats.bestStep[j] >= endStep) continue;
       if (aimStats.minD[j] < run.planets[j].r * 2.6) { gi = j; break; }
     }
     // debug hook for QA: what the preview promises (crashed 0-3, hitJ, gi)
-    window.__preview = { crashed: aimStats.crashed, hitJ: aimStats.hitJ, gi };
+    window.__preview = { crashed: aimStats.crashed, hitJ: aimStats.hitJ, gi, crashStep: aimStats.crashStep, giStep: gi >= 0 ? aimStats.bestStep[gi] : -1 };
     if (gi >= 0) {
       const gp = run.planets[gi];
       const gt = (aimStats.bestStep[gi] + 1) / 240;   // sim time of closest approach

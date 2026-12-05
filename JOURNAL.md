@@ -125,3 +125,50 @@ Next: commit, then playtester QA round 01.
   the substep loop breaks on death; the dead state returns early). It was my test script — the "discard" mouseup launches
   a stray probe with the stale aim whenever the probe is ready, and stray crashes landed between evals. No game bug.
 - Console 0 errors / 0 warnings at every checkpoint. Next: art-director round 06, foreground.
+
+## 23:55 — QA round 06 (art-director): 4/5 first impression PASS; three ranked fixes applied and verified
+- Report qa/06-art-director.md: first impression 4 of 5 (gate ≥4 met), no blockers, console clean. "Keep — do not
+  regress" list recorded (palette, attract aliveness, aim curve, trail, chain feedback, game-over panel, pause dim,
+  reduced motion, typography).
+- Fix 1 aim readability: dot alpha floor 0.42 + far-half no longer shrinks; crash × arms ×1.5, heavier stroke, glow.
+  Verified qa/shots/07-aim-hold.png — curve reads all the way to its payoff markers.
+- Fix 2 crash blowout localized: removed the full-frame 0.3 flash; added fx.shock (expanding ring + radial pulse at the
+  impact, ttl 0.75) on crash and escalate (flash softened to a 0.04 whisper). Verified 07-crash-b.png (chain moment,
+  deep-navy corners, no wash) and 08-s3/s4.png (impact core + shockwave ring at the impact site, particles, spent dot,
+  sun-cause hint; frame around intact).
+- Fix 3 phone portrait: launcher anchor 58→44, right bleed 700→720, frame lifted 15px (sun 271→257, top band ~150px).
+  Constraint reasoning kept: sun−launcher horizontal distance is fixed at 350·s, so fully centring the sun trades
+  against the launcher's lower-left thumb anchor and round 04's portrait scale-up; the applied nudge is the safe subset.
+  Verified 07-phone.png.
+- Functional flag kept-and-justified: idle-return to attract fires from game-over (15 s) and fresh load only, not
+  mid-run. Resetting a live run would punish the real player; the world stays alive mid-run (orbits, planets, AI demo in
+  attract). Brief's "alive within 1 s" is met at load and after game over.
+- Self-test incident worth remembering: a stale module graph in my long-lived browser page (old fx.js, new main.js)
+  made every crash throw "fx.shock is not a function"; because the drain loop cleared events only after the loop, the
+  same event re-processed forever with a frozen canvas. Hardened main.js: per-event try/catch, drop-and-continue.
+  Fresh page load then ran the whole crash path with 0 console messages. Committed 1cdb314.
+- Next: playtester round 07 in the foreground as the final confirmation gate (no blockers), then final summary.
+
+## 00:00 — QA round 07 (playtester): 0 blockers, 1 major, 3 minors; all four fixed and self-verified
+- Report qa/07-playtester.md: console clean, 61 fps. Major: the aim preview's graze ring could promise a payout the
+  flight can never collect — ring drawn on a planet whose closest approach lands beyond the crash step
+  (`{crashed:2, hitJ:0, gi:2}`), and the promise flipping over multi-second holds.
+- Fix (major): world.js simulatePath now records crashStep; render.js gates the ring on
+  `bestStep[gi] < (crashed ? crashStep : PREVIEW_STEPS)`, so a ring only appears where the graze is actually paid.
+  Verified by sweep: every crashed≠0 sample had crashStep≥0; the only post-crash ring shown had giStep 298 < crashStep
+  303 (a graze paid before the death) — the false-promise class is gone. REJECT (justified, not fixed): the promise
+  still re-evaluates while a hold drags on seconds, because planets orbit; the preview is re-simulated every frame and
+  a human releases within a frame of seeing the promise. That is honesty, not a bug; the harness's multi-second holds
+  are not a play pattern.
+- Fix (minor 1): enterGameover now refreshes the in-play HUD's BEST the moment the run ends (it stayed stale until
+  reload). Verified: after an 800-point run the next run's HUD read `hudBest|best = 800|800`.
+- Fix (minor 2): title scrim rebuilt as one multi-stop radial gradient (multi-layer DOM gradients do not paint, QA02)
+  reaching zero well above the sun's top edge (37-45% of viewport height by geometry), plus text-shadows on h1/.tag/.cta.
+  Verified qa/shots/09-title.png: wordmark and CTA crisp, sun incandescent below the text zone.
+- Fix (minor 3): death/lost hints staggered 520 ms behind the impact (guarded `state==='playing' && !paused`) so the
+  crash and any score pop read first. Measured with an in-page setInterval hint logger (CDP round-trips are 300-500 ms
+  and cannot resolve a 520 ms stagger): lives dropped at t=3662 ms, hint switched at t=4200 ms — delta 538 ms.
+- Harness lessons this round: my `strip()` runs `tr -d '\\"'`, so eval glob patterns must be quote-free; screenshot
+  gates that fire probes can exhaust the run before the test (pause → mouseup → resume cancels a held aim for free);
+  qa/shots/09-ring.png shows the aim frame mid-hold (preview honestly re-evaluated while I held ~1 s).
+- Console 0 errors / 0 warnings in all four self-test runs. Next: playtester round 08, foreground, confirmation gate.

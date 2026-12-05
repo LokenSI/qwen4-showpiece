@@ -253,9 +253,10 @@ export function stepRun(run, dt) {
 // graze window the probe never actually meets. Angles are rotated
 // incrementally (cos/sin kept up to date, no trig per step).
 // Writes points into `out` (Float32Array, x,y pairs), returns the count.
-// Fills `stats` when given: { minD: Float32Array(per planet),
-// crashed: 0|1|2|3 (none/sun/planet/bounds), hitJ: planet the path dies on or -1,
-// endX, endY }.
+// Fills `stats` when given: { minD: Float32Array(per planet), bestStep:
+// Int32Array(per planet, step of closest approach), crashed: 0|1|2|3
+// (none/sun/planet/bounds), hitJ: planet the path dies on or -1,
+// crashStep: step the path died at (-1 if it survived), endX, endY }.
 export function simulatePath(run, x, y, vx, vy, out, maxSteps, stats) {
   const h = 1 / 240;
   const ps = run.planets;
@@ -264,6 +265,7 @@ export function simulatePath(run, x, y, vx, vy, out, maxSteps, stats) {
     if (stats.minD.length < np) stats.minD = new Float32Array(np);
     stats.crashed = 0;
     stats.hitJ = -1;
+    stats.crashStep = -1;
   }
   const ca = new Float32Array(np), sa = new Float32Array(np);
   const por = new Float32Array(np), pm = new Float32Array(np);
@@ -308,7 +310,7 @@ export function simulatePath(run, x, y, vx, vy, out, maxSteps, stats) {
     dx = x - SUN.x; dy = y - SUN.y;
     const sunHit = SUN.r + 5;
     if (dx * dx + dy * dy < sunHit * sunHit) {
-      if (stats) { stats.crashed = 1; stats.endX = x; stats.endY = y; }
+      if (stats) { stats.crashed = 1; stats.crashStep = i; stats.endX = x; stats.endY = y; }
       break;
     }
     let dead = false;
@@ -322,14 +324,14 @@ export function simulatePath(run, x, y, vx, vy, out, maxSteps, stats) {
       }
       const hitR = prr[j] + 5;
       if (d2 < hitR * hitR) {
-        if (stats) { stats.crashed = 2; stats.hitJ = j; stats.endX = x; stats.endY = y; }
+        if (stats) { stats.crashed = 2; stats.hitJ = j; stats.crashStep = i; stats.endX = x; stats.endY = y; }
         dead = true;
         break;
       }
     }
     if (dead) break;
     if (x < -BOUNDS || x > W + BOUNDS || y < -BOUNDS || y > W + BOUNDS) {
-      if (stats) { stats.crashed = 3; stats.endX = x; stats.endY = y; }
+      if (stats) { stats.crashed = 3; stats.crashStep = i; stats.endX = x; stats.endY = y; }
       break;
     }
   }
