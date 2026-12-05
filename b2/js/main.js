@@ -1,6 +1,6 @@
 // PERIHELION — main: boot, loop, state machine, HUD, debug.
 
-import { STEP, LAUNCHER, createRun, launchProbe, stepRun } from './world.js';
+import { STEP, LAUNCHER, SUN, createRun, launchProbe, stepRun } from './world.js';
 import { createRenderer } from './render.js';
 import { createFx } from './fx.js';
 import { bindInput } from './input.js';
@@ -56,6 +56,11 @@ function resize() {
   const w = window.innerWidth, h = window.innerHeight;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   renderer.resize(w, h, dpr);
+  // keep the DOM scrim keyed to the sun's live screen position
+  const sp = renderer.worldToScreen(SUN.x, SUN.y);
+  const rs = document.documentElement.style;
+  rs.setProperty('--sunx', Math.round(sp[0]) + 'px');
+  rs.setProperty('--suny', Math.round(sp[1]) + 'px');
 }
 
 function toWorld(cx, cy) {
@@ -149,13 +154,18 @@ function handleEvent(e) {
       break;
     case 'score':
       fx.ring(e.x, e.y, e.color, 18, 14);
-      fx.popText(e.x, e.y - 34, '+' + e.pts, e.mult > 1 ? '#ffd76a' : '#dff6ff', 20);
+      if (state !== 'attract') {
+        fx.popText(e.x, e.y - 34, '+' + e.pts, e.mult > 1 ? '#ffd76a' : '#dff6ff', 20);
+      }
       fx.shake(2.5);
+      if (e.mult >= 3) fx.hitstop(0.03); // brief time-dilation on a hot chain
       audio.pass(e.mult);
       break;
     case 'close':
       fx.burst(e.x, e.y, { count: 10, speed: 160, color: '#ffd76a', ttl: 0.5, size: 7 });
-      fx.popText(e.x, e.y - 62, 'CLOSE +' + e.pts, '#ffd76a', 15);
+      if (state !== 'attract') {
+        fx.popText(e.x, e.y - 62, 'CLOSE +' + e.pts, '#ffd76a', 15);
+      }
       fx.shake(1.5);
       audio.closeSfx();
       break;
@@ -318,7 +328,7 @@ function frame(now) {
   const pk = reduced ? 0 : Math.min(1, dt * 2.2);
   par.x += (par.tx - par.x) * pk;
   par.y += (par.ty - par.y) * pk;
-  renderer.draw(run, fx, { t: now / 1000, aim: currentAim(), reduced, state, par });
+  renderer.draw(run, fx, { t: now / 1000, aim: currentAim(), reduced, state, par, paused });
   updateHUD();
   updateDebug(now, t0);
 }
@@ -358,6 +368,7 @@ bindInput(canvas, {
     }
   },
   onKey(key, repeat) {
+    audio.init(); // a key press is a user gesture too
     if (key === 'm' || key === 'M') {
       audio.setMuted(!audio.isMuted());
       muteBtn.classList.toggle('muted', audio.isMuted());

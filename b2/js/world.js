@@ -4,22 +4,22 @@
 // Flybys through a planet's scoring shell build a chain multiplier.
 
 export const W = 1000;                    // world square is W x W
-export const SUN = { x: 500, y: 430, r: 52, mass: 230000 };
+export const SUN = { x: 500, y: 430, r: 52, mass: 15000000 };
 export const LAUNCHER = { x: 150, y: 850 };
 export const BOUNDS = 260;                // lost beyond the square + margin
 export const STEP = 1 / 120;              // fixed simulation step
 export const SUB = 2;                     // substeps per STEP  ->  h = 1/240
 export const MAX_SPEED = 460;
-export const SPEED_MIN = 130;             // launch speed at power 0
-export const SPEED_MAX = 300;             // launch speed at power 1
+export const SPEED_MIN = 100;             // launch speed at power 0
+export const SPEED_MAX = 260;             // launch speed at power 1
 export const MAX_FLIGHT = 30;             // s before a probe is "lost to space"
 
 const PLANET_DEFS = [
-  { orbitR: 150, r: 16, mass: 7000,  w: 0.30,  phase: 0.6, color: '#4dd6c1' },
-  { orbitR: 118, r: 13, mass: 5200,  w: -0.33, phase: 3.7, color: '#6ec6ff' },
-  { orbitR: 228, r: 22, mass: 11000, w: -0.17, phase: 2.3, color: '#ff7e67' },
-  { orbitR: 305, r: 19, mass: 9000,  w: 0.12,  phase: 4.1, color: '#b48cff' },
-  { orbitR: 378, r: 26, mass: 14000, w: 0.085, phase: 1.1, color: '#ffd166' },
+  { orbitR: 150, r: 16, mass: 140000, w: 0.30,  phase: 0.6, color: '#4dd6c1' },
+  { orbitR: 118, r: 13, mass: 104000, w: -0.33, phase: 3.7, color: '#6ec6ff' },
+  { orbitR: 228, r: 22, mass: 220000, w: -0.17, phase: 2.3, color: '#ff7e67' },
+  { orbitR: 305, r: 19, mass: 180000, w: 0.12,  phase: 4.1, color: '#b48cff' },
+  { orbitR: 378, r: 26, mass: 280000, w: 0.085, phase: 1.1, color: '#ffd166' },
 ];
 
 const EXTRA_COLORS = ['#7CFC9B', '#ff9de2', '#9ad3ff', '#ffb35c'];
@@ -109,6 +109,7 @@ export function pushTrail(pr) {
 function killProbe(run, kind) {
   const pr = run.probe;
   pr.state = 'dead';
+  pr.deadMult = run.mult;   // keep the trail's colour while it fades
   run.reloadT = run.demo ? 1.3 : 1.1;
   if (!run.demo) run.lives--;
   run.mult = 1;
@@ -186,7 +187,7 @@ function escalate(run) {
   const r = 12 + Math.random() * 12;
   run.planets.push({
     id, orbitR, r,
-    mass: r * r * 18,
+    mass: r * r * 340,
     w: (Math.random() < 0.5 ? -1 : 1) * (0.07 + Math.random() * 0.22),
     phase: Math.random() * Math.PI * 2,
     color, a: 0, x: 0, y: 0, pulse: 0,
