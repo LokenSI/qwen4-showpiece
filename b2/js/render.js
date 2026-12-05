@@ -49,11 +49,13 @@ export function createRenderer(canvas) {
     // instead of leaving dead bands above and below the world.
     const portrait = h > w * 1.15;
     if (portrait) {
-      view.s = Math.min(w / 640, h / 1010);
-      // QA06: nudge the system toward the optical centre (launcher anchor 58→44,
-      // right bleed window 700→720) and lift the frame 15px so the top dead band
-      // trims while the launcher stays in the lower-left thumb zone.
-      view.ox = Math.max(44 - LAUNCHER.x * view.s, w - 720 * view.s);
+      // QA10: widen the content window (760 vs 640 world units) so the sun sits
+      // near the optical centre instead of two-thirds across, with the launcher
+      // held at a 40px thumb margin and the widest orbits still bleeding off the
+      // right edge. (QA06 had nudged the anchor 58→44; the remaining right-heaviness
+      // needed a wider window, not another anchor nudge.)
+      view.s = Math.min(w / 760, h / 1010);
+      view.ox = Math.max(40 - LAUNCHER.x * view.s, w - 900 * view.s);
       view.oy = h - 180 - LAUNCHER.y * view.s;
     } else {
       view.s = Math.min(w / W, h / W);

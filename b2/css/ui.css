@@ -74,6 +74,21 @@ html, body {
     rgba(7, 10, 26, 0.2) 76%, rgba(7, 10, 26, 0) 100%);
   pointer-events: none;
 }
+/* QA09 minor 1 (carried 05/07/08): the CTA line sits in the ::before scrim's
+   fade zone, so attract planets crossing it read as collisions with the type.
+   A tight local ellipse behind just that line mutes them to depth; the fade
+   ends well above the sun's top edge, so the corona stays clean. */
+#title::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 25%;
+  height: 12%;
+  background: radial-gradient(48% 62% at 50% 50%,
+    rgba(7, 10, 26, 0.55) 0%, rgba(7, 10, 26, 0.3) 55%, rgba(7, 10, 26, 0) 100%);
+  pointer-events: none;
+}
 #title > * { position: relative; z-index: 1; }
 
 #title h1 {
@@ -309,6 +324,10 @@ html, body {
 /* ---------- small screens ---------- */
 @media (max-width: 480px) {
   .hud-left { gap: 0.5rem; }
+  /* QA10 top 2: trim the ~90px of dead sky above the wordmark in portrait so
+     the lockup reads composed with the re-centred system below it. The CTA
+     stays inside the ::after ellipse (25-37% vh) after the trim. */
+  #title { padding-top: max(4.5vh, 26px); }
   #gameover .cta, #title .cta { letter-spacing: 0.16em; text-indent: 0.16em; }
   #mute { width: 34px; height: 34px; }
   #hint {
