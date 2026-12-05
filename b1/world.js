@@ -37,6 +37,8 @@ export const CFG = {
   LIVES: 3,
   TRAIL_HZ: 60,        // trail sample rate
   TRAIL_N: 105,        // trail samples kept
+  RIM: 0.11,           // soft-rim width: bleed radial speed near a bound
+  RIM_K: 26,           // soft-rim damping strength
   BEAT: [1.15, 2.3],   // star pulse period range (min, start)
 };
 
@@ -201,7 +203,10 @@ export function createWorld(hooks = {}) {
     const x = Math.cos(s.a) * s.rn, y = Math.sin(s.a) * s.rn;
     burst(x, y, 16, 0.42, 'mint');
     ring(s.rn, 0.55, s.rn + 0.16, 'mint', 2, 0.7);
-    if (W.combo >= CFG.COMBO_OD && W.od <= 0) startOD();
+    // OD only in a real run: the attract ghost must not fire the gameplay
+    // banner / gold corona over the title (QA-03 major 1). Level toast is
+    // gated the same way in levelUp().
+    if (W.mode === 'playing' && W.combo >= CFG.COMBO_OD && W.od <= 0) startOD();
     if (W.mode === 'playing') hooks.onCollect?.(W.combo, pts);
     if (W.collected % CFG.LEVEL_SPARKS === 0) levelUp();
   }
@@ -244,6 +249,16 @@ export function createWorld(hooks = {}) {
     const acc = W.hold ? -CFG.ACC : CFG.ACC;   // hold = dive inward, release = rise outward
     W.pvr += acc * dt;
     W.pvr *= Math.exp(-CFG.DRAG * dt);
+    // Soft rim: bleed radial speed as the mote nears a bound so it eases into
+    // orbit at the rim instead of slamming it — a hard stop folds the trail into
+    // a sharp corner (QA-03 major 2). The clamp below still catches overshoot.
+    if (W.pvr > 0 && W.prn > CFG.R_OUT - CFG.RIM) {
+      const d = (W.prn - (CFG.R_OUT - CFG.RIM)) / CFG.RIM;
+      W.pvr *= Math.exp(-d * CFG.RIM_K * dt);
+    } else if (W.pvr < 0 && W.prn < CFG.R_IN + CFG.RIM) {
+      const d = ((CFG.R_IN + CFG.RIM) - W.prn) / CFG.RIM;
+      W.pvr *= Math.exp(-d * CFG.RIM_K * dt);
+    }
     W.pvr = clamp(W.pvr, -CFG.VMAX, CFG.VMAX);
     W.prn += W.pvr * dt;
     if (W.prn < CFG.R_IN) { W.prn = CFG.R_IN; W.pvr = Math.abs(W.pvr) * 0.22; }
