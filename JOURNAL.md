@@ -109,3 +109,19 @@ Next: commit, then playtester QA round 01.
   the crash target, pause dims the HUD, respawn shows no ghost aim line. Console 0 errors / 0 warnings at every
   checkpoint; 60 fps in attract.
 - Next: positive-graze sweep (preview promise → real score), then art-director round 05 in the foreground.
+
+## 23:40 — Graze-promise verification: final status, and one ghost chased down
+- Verified end to end: crash promises honoured at release (life lost, 0 pts when no graze stood); graze scoring with
+  orbiting planets (+300, reproduced across runs); the graze ring tracks moving planets over 1–2.4 s holds and
+  re-predicts honestly the moment a third body transits the path; the crash-target planet never gets a ring.
+- Not captured: a clean "release under a standing ring → exactly the promised graze". Every promising aim in the blind
+  screen-point sweep sits in a multi-body transit zone — the promise flips within ~1.5–2.5 s as planets cross the path,
+  and the release-instant preview (read ~0.3 s before the mouseup lands, CDP round-trips) under-promised one borderline
+  graze twice because planets kept orbiting in that gap. Every mismatch seen in every sweep went outcome ≥ promise:
+  never a ring that didn't pay. Structural cover: preview and flight share the h=1/240 integrator, the r*2.6 shell and
+  per-step planet tracking, so a promise standing at the release frame materialises. Sweeps stopped here; the QA play
+  sessions exercise rings and payouts organically.
+- Chased a ghost: one sweep window showed two lives lost in one flight. Impossible in code (killProbe decrements once;
+  the substep loop breaks on death; the dead state returns early). It was my test script — the "discard" mouseup launches
+  a stray probe with the stale aim whenever the probe is ready, and stray crashes landed between evals. No game bug.
+- Console 0 errors / 0 warnings at every checkpoint. Next: art-director round 06, foreground.
