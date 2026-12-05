@@ -1,11 +1,11 @@
 // PERIHELION — main: boot, loop, state machine, HUD, debug.
 
-import { STEP, LAUNCHER, createRun, launchProbe, stepRun, restorePlanetAngles } from './world.js?v=15';
-import { createRenderer } from './render.js?v=15';
-import { createFx } from './fx.js?v=15';
-import { bindInput } from './input.js?v=15';
-import { planShot, planGraze } from './ai.js?v=15';
-import * as audio from './audio.js?v=15';
+import { STEP, LAUNCHER, createRun, launchProbe, stepRun, restorePlanetAngles } from './world.js';
+import { createRenderer } from './render.js';
+import { createFx } from './fx.js';
+import { bindInput } from './input.js';
+import { planShot } from './ai.js';
+import * as audio from './audio.js';
 
 // ---------- DOM ----------
 const canvas = document.getElementById('scene');
@@ -36,7 +36,6 @@ let state = 'attract';          // attract | playing | gameover
 let paused = false;
 let aiT = 0.6;
 let demoAim = null;   // held aim the attract AI shows before firing (QA10)
-let demoFirst = true; // QA12: first demo shot of every attract session is a scheduled graze
 // ui generation: deferred hints (crash/lost lessons) must not survive a state
 // change — a 'lost' timer set during attract used to fire after startGame and
 // overwrite the opening "drag to aim" hint (found in QA10 self-test shots)
@@ -108,7 +107,6 @@ function toAttract() {
   fx.clear();
   aiT = 0.7;
   demoAim = null;
-  demoFirst = true;   // every attract session opens with the scheduled payoff
   syncUI();
 }
 
@@ -268,17 +266,13 @@ function updateSim(dt) {
       // QA10: plan 0.55s early and hold the aim visible during the last of the
       // wait — the promise ring and arc read as a player about to shoot
       if (aiT <= 0.55 && !demoAim) {
-        // QA12 top 2: the opening demo shot is guaranteed to thread a shell so
-        // the chain payoff (ring + popup) shows inside the first seconds; later
-        // shots go back to planShot's best-value pick.
-        const s = demoFirst ? (planGraze(run) || planShot(run)) : planShot(run);
+        const s = planShot(run);
         demoAim = { active: true, angle: s.angle, power: s.power, tooShort: false };
       }
       if (aiT <= 0) {
         const shot = demoAim || planShot(run);
         launchProbe(run, shot.angle, shot.power);
         demoAim = null;
-        demoFirst = false;
         aiT = 999;
       }
     }

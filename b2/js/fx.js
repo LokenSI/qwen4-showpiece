@@ -214,18 +214,12 @@ export function createFx(reduced) {
       const alpha = k < 0.15 ? k / 0.15 : 1 - Math.max(0, (k - 0.55) / 0.45);
       const rise = 34 * (1 - Math.pow(1 - k, 2.4));
       const size = Math.max(13, fx.tsize[i] * view.s) * (1 + (k < 0.2 ? (0.2 - k) * 1.6 : 0));
-      const py = oy + fx.ty[i] * s - rise * view.s - 14;
-      // QA12 top 1: popups fade out in the lockup band like every other world
-      // line, so a "+100" can never scratch the wordmark.
-      const lf = view.ch ? Math.min(1, Math.max(0, (py / view.ch - 0.18) / 0.16)) : 1;
-      ctx.globalAlpha = Math.max(0, alpha) * lf;
-      if (lf > 0.02) {
-        ctx.font = `600 ${size}px ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif`;
-        ctx.fillStyle = fx.tcol[i];
-        ctx.shadowColor = 'rgba(0,0,0,0.6)';
-        ctx.shadowBlur = 6;
-        ctx.fillText(fx.ttext[i], ox + fx.tx[i] * s, py);
-      }
+      ctx.globalAlpha = Math.max(0, alpha);
+      ctx.font = `600 ${size}px ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif`;
+      ctx.fillStyle = fx.tcol[i];
+      ctx.shadowColor = 'rgba(0,0,0,0.6)';
+      ctx.shadowBlur = 6;
+      ctx.fillText(fx.ttext[i], ox + fx.tx[i] * s, oy + fx.ty[i] * s - rise * view.s - 14);
     }
     ctx.restore();
   };
