@@ -1,0 +1,12 @@
+- generic [active] [ref=e1]:
+  - generic [aria-hidden]:
+    - generic:
+      - generic: "0"
+      - generic: ×1
+    - generic: OVERDRIVE ×2
+    - generic: hold to dive · release to rise
+  - button "Mute sound" [ref=e3] [cursor=pointer]
+  - generic:
+    - heading "PULSAR" [level=1]
+    - paragraph: a one-button orbital dive
+    - paragraph: click · tap · space
