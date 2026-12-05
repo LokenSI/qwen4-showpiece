@@ -245,12 +245,14 @@ html, body {
 }
 
 /* portrait phones: keep the bottom type column clear of the mute button and
-   the home-indicator band. The over poster's band rides higher: the ~210px
-   of empty navy between star and score row read as islands, not one rhythm
-   (art direction 06, top-3 #3). */
+   the home-indicator band. The poster bands ride higher still (art direction
+   07, top-3 #3): the ~190px attract void and ~140px over island between corona
+   and type read as navy islands, not one rhythm. Heights pull in and the
+   heading nudge re-scales below, so the wordmark holds its place while the
+   bottom band rides up under the star's corona. */
 @media (max-width: 480px) and (orientation: portrait) {
-  #title .plate, #paused .plate { height: 86vh; }
-  #over .plate { height: 74vh; }
+  #title .plate, #paused .plate { height: 76vh; }
+  #over .plate { height: 68vh; }
 }
 
 #over h2 {
@@ -279,6 +281,16 @@ html, body {
 #title h1, #over h2, #paused h2 { margin-top: clamp(40px, 14vh, 160px); }
 #title .sub, #over .sub { margin-top: auto; }
 #paused .start { margin-top: auto; }
+
+/* portrait nudge re-scale (art direction 07, top-3 #3): the plates pulled in
+   above, so the 14vh nudge would carry the wordmark down toward the corona.
+   10vh holds the wordmark's place (≈85 px clearance to the faint corona at
+   390×844) while the bottom band rides up to ≈115–150 px under the star —
+   one rhythm, not three islands. Must FOLLOW the base nudge rule — same
+   specificity, later wins. */
+@media (max-width: 480px) and (orientation: portrait) {
+  #title h1, #over h2, #paused h2 { margin-top: clamp(30px, 10vh, 120px); }
+}
 
 .sub {
   margin: 0;

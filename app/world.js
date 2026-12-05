@@ -427,10 +427,11 @@ export function createWorld(hooks = {}) {
       // gold band stacked on it read as a muddy tan bubble (art direction 05).
       // One breath live at a time (art direction 06, top-3 #1): the ripple's
       // ~2.4 s life outlasts the beat period, so beats used to stack into
-      // concentric tan rings on the corona. The tint is the star's own warm
-      // light and the render soft branch keeps it invisible inside the plateau.
+      // concentric rings on the corona. Round 07 (top-3 #1): peak alpha cut
+      // 1.4 → 0.85 — with the wider, later, cyan-white band in render.js the
+      // breath reads as light leaving the star, never a rim.
       if (W.mode === 'playing' && W.od <= 0 && !W.rings.some(r => r.soft)) {
-        ring(0.1, 0.4, 1.06, 'breath', 2.4, 1.4, true);
+        ring(0.1, 0.4, 1.06, 'breath', 2.4, 0.85, true);
       }
     }
 

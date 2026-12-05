@@ -177,3 +177,31 @@ Next: commit, then art-director (first impression gate ≥4/5).
   the last hour is risk without rehearsal, and the breath band now gives the star its visible pulse structure).
 - Console 0 errors / 0 warnings across play, pause, over, attract, desktop and phone. Next: confirming
   art-director round 07, then the final JOURNAL summary.
+
+## 22:00 — QA round 07 (art-director, confirming) + its top-3 fixed
+- Art-director 07 (qa/07-art-director.md): Verdict PASS — 0 blockers, 0 majors; first impression 4/5 → **QA gate
+  met** (playtester 03: 0 blockers; art-director 07: PASS, 4/5). All three round-06 fixes confirmed landed;
+  protect list intact (231-frame attract log: 0 gold rings, 0 soft breath outside a real run).
+- Top-3 #1 (breath reads as a grey bubble rim with a dark moat, 4 of 12 play frames): all four prescribed
+  remedies applied together. Band widened 0.028+0.05k → 0.06+0.09k arenaR; fade-in moved later, rn 0.5→0.64
+  becomes 0.62→0.80 (smoothstep); peak alpha cut via spawn alpha 1.4→0.85 AND the soft falloff softened from
+  k² to k^1.5 (k^1.5 peaks ≈0.10 vs old ≈0.22 — k² with the later fade would have peaked ≈0.05, invisible);
+  tint cyan-white rgba(206,236,255,) — warm white desaturates to grey over navy and read as drawn geometry.
+  Verified with frozen-ring captures at rn 0.78 (pulse peak and trough) and rn 0.92 (outer fade): one soft
+  cyan-white wash, diffuse edges, no rim, no moat, no stacking.
+- Top-3 #2 (namesake pulse invisible on the attract poster): pulse amplitude raised across the whole stack at
+  once — coreR, corona radius (0.5+0.08·pulse), both corona sprite alphas (0.38+0.18·pulse / 0.46+0.26·pulse),
+  haloR (2.25+0.65·pulse) and the halo gradient alpha (0.04+0.1·pulse) — so radius, brightness and bloom swing
+  together. Breath stays gated to a real run. Verified with frozen peak/trough pairs (shots/08-pulse-*): the
+  swing reads at a glance; peak corona does not blow out.
+- Top-3 #3 (phone poster islands): portrait plates pulled in — #title/#paused 86vh→76vh, #over 74vh→68vh — and
+  the heading nudge re-scaled in a portrait override placed AFTER the base nudge rule (same specificity, later
+  wins): clamp(30px,10vh,120px) instead of clamp(40px,14vh,160px). Verified 390×844: attract void ≈190–225px →
+  ≈140px star-to-sub, over island 150–250px → ≈120px (desktop rhythm); wordmark holds ≈85–100px clearance to the
+  faint corona; score row and hint clear of the mute button.
+- Finish residual accepted, not fixed: transient world sprites behind poster type (a shard in the SIGNAL LOST
+  gap, a spark behind a glyph in 12a/12b). The DOM type stacks above the canvas and the sprites drift through;
+  it is not one of the top 3 and re-authoring attract spawn geometry at the deadline is risk without rehearsal.
+  Recorded as a known limitation in the final summary.
+- Desktop regression (1280×720 over + attract) and console 0 errors / 0 warnings after reload: clean.
+- Next: confirming art-director round 08 launched 21:58; fix-or-reject its findings, then the final summary.
