@@ -42,3 +42,18 @@ Next: commit, then playtester QA round 01.
   milky-way band + star dust; two-layer pointer parallax on stars/nebulae/band (gated by reduced motion).
 - Verified at 1920×1080: title + mid-flight shots, console 0 messages. Committed.
 - Next: art-director QA round 02 (needs first impression >= 4/5).
+
+## 22:50 — QA round 02 fix batch + eclipse scrim
+- QA02 (art-director): first impression 2/5. Blockers: aim preview was a straight ruler; PAUSED illegible over sun.
+  Majors: star had no bloom; attract popups collided with title; phone portrait didn't recompose. Minors: probe a
+  speck; gameover rhythm; sun halo washing SCORE.
+- Fixed: aim preview now integrates the real sim (simulatePath, taper+fade, ghost ring + "+N" label at first graze
+  planet, gold charge ring at escape power); sun bloom + anamorphic streak; attract popText suppressed in attract;
+  portrait gutter (launcher ≥52px from edge) + hint balance at ≤480px; probe head bloomed + persistent trail ribbon
+  (dead probes fade via pr.deadMult); gameover rhythm (SCORE label hugs the gold number, CTA separated).
+- Eclipse scrim: multi-layer DOM radial gradients on .screen/#paused/#gameover compute but DO NOT PAINT in this
+  headless Chrome (single-layer gradients and solids do). Replaced with a canvas radial scrim in render.draw keyed
+  to the sun's live screen position, gated on state==='gameover' || paused. PAUSED and RUN OVER now fully legible.
+- Verified: console 0 errors; attract AI ~1400/30s at fps 54-60; title/aim/trail/pause/gameover shots all good;
+  phone 390×844 title + mid-drag aim good (gutter, single-line hint, charge ring, graze label). Best persisted.
+- Next: commit, then playtester QA 03, art-director QA 04 (needs ≥4/5).

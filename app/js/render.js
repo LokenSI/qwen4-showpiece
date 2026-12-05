@@ -1,7 +1,7 @@
 // PERIHELION — renderer. Canvas 2D, additive glow via pre-rendered sprites.
 // Screen space = CSS pixels; ctx is pre-scaled by DPR.
 
-import { W, SUN, LAUNCHER, simulatePath } from './world.js';
+import { W, SUN, LAUNCHER, SPEED_MIN, SPEED_MAX, simulatePath } from './world.js';
 import { glowSprite, planetSprite, nebulaSprite, hexA, mixHex } from './sprites.js';
 
 const TRAIL_A = '#6ff3ff';   // cyan at low chain
@@ -21,8 +21,10 @@ export function createRenderer(canvas) {
     { color: '#5a2440', fx: 0.55, fy: 0.12, fs: 0.45, drift: 0.065 },
   ];
 
-  // aim preview buffer
-  const previewBuf = new Float32Array(760 * 2);
+  // aim preview buffer: up to 1080 path points (2 floats each) + slack
+  const previewBuf = new Float32Array(2400);
+  const aimStats = { minD: new Float32Array(16), crashed: 0, endX: 0, endY: 0 };
+  const PREVIEW_STEPS = 1080;   // 1080 * (1/240) = 4.5 s of flight previewed
 
   // dust motes (procedural, no state)
   const dust = [];
@@ -45,7 +47,8 @@ export function createRenderer(canvas) {
     const portrait = h > w * 1.15;
     const boxW = portrait ? 780 : W;
     view.s = Math.min(w / boxW, h / W);
-    view.ox = (w - W * view.s) / 2 + (portrait ? 10 : 0);
+    // portrait: never let the launcher hug the left edge (QA round 2)
+    view.ox = portrait ? Math.max((w - W * view.s) / 2 + 10, 52 - LAUNCHER.x * view.s) : (w - W * view.s) / 2;
     view.oy = portrait ? h * 0.46 - 470 * view.s : (h - W * view.s) / 2;
 
     // starfield in screen space
@@ -170,17 +173,29 @@ export function createRenderer(canvas) {
   function drawSun(t, run, reduced) {
     const [sx, sy] = worldToScreen(SUN.x, SUN.y);
     const s = view.s;
-    const pulse = reduced ? 0 : Math.sin(t * 1.6) * 0.04;
+    const pulse = reduced ? 0 : Math.sin(t * 1.2) * 0.05;   // slow ~5 s breath
     const esc = run.sunPulse * 0.35;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    // corona: tight and hot, not a screen-wide wash
+    // wide outer bloom: reads as a light source, not a smudge
+    const gR0 = SUN.r * (7.4 + pulse * 2 + esc * 3) * s;
+    ctx.globalAlpha = 0.2 + pulse * 0.5 + esc * 0.25;
+    ctx.drawImage(glowSprite('#ff8c42'), sx - gR0, sy - gR0, gR0 * 2, gR0 * 2);
+    // mid corona: tight and hot, not a screen-wide wash
     const gR = SUN.r * (4.6 + pulse * 2 + esc * 3) * s;
-    ctx.globalAlpha = 0.6;
+    ctx.globalAlpha = 0.5 + pulse + esc * 0.35;
     ctx.drawImage(glowSprite('#ffb347'), sx - gR, sy - gR, gR * 2, gR * 2);
     const gR2 = SUN.r * (2.5 + pulse + esc * 2) * s;
     ctx.globalAlpha = 0.8;
     ctx.drawImage(glowSprite('#fff3d6'), sx - gR2, sy - gR2, gR2 * 2, gR2 * 2);
+    // anamorphic streak: a thin horizontal flare sells "light"
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.scale(1, 0.05);
+    const gR3 = SUN.r * 8.5 * s;
+    ctx.globalAlpha = 0.28 + pulse + esc * 0.3;
+    ctx.drawImage(glowSprite('#ffd9a0'), -gR3, -gR3, gR3 * 2, gR3 * 2);
+    ctx.restore();
     ctx.restore();
     // core disc
     const r = SUN.r * s;
@@ -218,8 +233,8 @@ export function createRenderer(canvas) {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       const halo = glowSprite(p.color);
-      const hr = r * (3.1 + p.pulse * 1.6);
-      ctx.globalAlpha = 0.22 + p.pulse * 0.5;
+      const hr = r * (3.1 + p.pulse * 2.2);
+      ctx.globalAlpha = 0.22 + p.pulse * 0.6;
       ctx.drawImage(halo, px - hr, py - hr, hr * 2, hr * 2);
       ctx.restore();
       // disc, rotated so the shaded limb faces away from the sun
@@ -244,10 +259,10 @@ export function createRenderer(canvas) {
       if (p.pulse > 0.02) {
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        ctx.strokeStyle = hexA(p.color, p.pulse * 0.7);
-        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = hexA(p.color, p.pulse * 0.85);
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
-        ctx.arc(px, py, r * (1.5 + (1 - p.pulse) * 2.4), 0, Math.PI * 2);
+        ctx.arc(px, py, r * (1.4 + (1 - p.pulse) * 3.2), 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
       }
@@ -287,24 +302,70 @@ export function createRenderer(canvas) {
     const [lx, ly] = worldToScreen(LAUNCHER.x, LAUNCHER.y);
     const { angle, power } = aim;
 
-    // trajectory preview
-    const sp = 130 + (300 - 130) * power;
+    // trajectory preview: the real integrator, so the curve IS the physics
+    const np = run.planets.length;
+    aimStats.minD.fill(1e9, 0, np);
+    const sp = SPEED_MIN + (SPEED_MAX - SPEED_MIN) * power;
     const n = simulatePath(
       run, LAUNCHER.x, LAUNCHER.y,
       Math.cos(angle) * sp, Math.sin(angle) * sp,
-      previewBuf, 720, null
+      previewBuf, PREVIEW_STEPS, aimStats
     );
+    const pts = n >> 1;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     ctx.fillStyle = '#6ff3ff';
-    const step = 7;
-    for (let i = 2; i < n; i += step) {
-      const k = i / n;
-      ctx.globalAlpha = 0.5 * (1 - k * 0.85);
-      const r = Math.max(0.8, (2.4 - k * 1.4) * s);
+    const step = 6;
+    for (let i = 2; i < pts; i += step) {
+      const k = i / pts;
+      ctx.globalAlpha = 0.6 * Math.pow(1 - k, 1.4) + 0.04;
+      const r = Math.max(0.7, (2.6 - k * 1.8) * s);
       ctx.beginPath();
       ctx.arc(view.ox + previewBuf[i * 2] * s, view.oy + previewBuf[i * 2 + 1] * s, r, 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    // first planet the path would graze: ghost ring + what it pays
+    let gi = -1;
+    for (let j = 0; j < np; j++) {
+      if (aimStats.minD[j] < run.planets[j].r * 2.6) { gi = j; break; }
+    }
+    if (gi >= 0) {
+      const gp = run.planets[gi];
+      const [gcx, gcy] = worldToScreen(gp.x, gp.y);
+      ctx.globalAlpha = 0.5 + 0.2 * Math.sin(t * 5);
+      ctx.strokeStyle = gp.color;
+      ctx.lineWidth = Math.max(1, 1.5 * s);
+      ctx.beginPath();
+      ctx.arc(gcx, gcy, gp.r * 2.6 * s, 0, Math.PI * 2);
+      ctx.stroke();
+      // closest approach point on the preview path
+      let bi = -1, bd = 1e18;
+      for (let i = 0; i < pts; i++) {
+        const dx = previewBuf[i * 2] - gp.x, dy = previewBuf[i * 2 + 1] - gp.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < bd) { bd = d2; bi = i; }
+      }
+      if (bi >= 0) {
+        ctx.globalAlpha = 0.95;
+        ctx.fillStyle = gp.color;
+        ctx.font = '600 ' + Math.max(11, 13 * s) + 'px ui-sans-serif, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('+' + (100 * run.mult), view.ox + previewBuf[bi * 2] * s, view.oy + previewBuf[bi * 2 + 1] * s - 12 * s);
+      }
+    }
+
+    // crash marker: where the path dies
+    if (aimStats.crashed === 1 || aimStats.crashed === 2) {
+      const [ex, ey] = worldToScreen(aimStats.endX, aimStats.endY);
+      ctx.globalAlpha = 0.8;
+      ctx.strokeStyle = '#ff7e67';
+      ctx.lineWidth = Math.max(1.2, 1.8 * s);
+      const q = 5 * s;
+      ctx.beginPath();
+      ctx.moveTo(ex - q, ey - q); ctx.lineTo(ex + q, ey + q);
+      ctx.moveTo(ex + q, ey - q); ctx.lineTo(ex - q, ey + q);
+      ctx.stroke();
     }
     ctx.restore();
 
@@ -329,6 +390,19 @@ export function createRenderer(canvas) {
     ctx.lineTo(ax - Math.cos(angle + ha) * 9 * s, ay - Math.sin(angle + ha) * 9 * s);
     ctx.stroke();
     ctx.restore();
+
+    // charge ring: turns gold once the shot can escape the sun
+    const dSun = Math.hypot(LAUNCHER.x - SUN.x, LAUNCHER.y - SUN.y);
+    const pEsc = (Math.sqrt((2 * SUN.mass) / dSun) - SPEED_MIN) / (SPEED_MAX - SPEED_MIN);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = power >= pEsc ? '#ffd76a' : '#6ff3ff';
+    ctx.lineWidth = Math.max(1.6, 2.2 * s);
+    ctx.globalAlpha = 0.8;
+    ctx.beginPath();
+    ctx.arc(lx, ly, 24 * s, -Math.PI / 2, -Math.PI / 2 + Math.max(0.02, power) * Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
   }
 
   function drawProbe(run, t, reduced) {
@@ -349,13 +423,15 @@ export function createRenderer(canvas) {
       ctx.fill();
       return;
     }
-    if (pr.state !== 'flying') return;
+    if (pr.state === 'gone') return;
 
-    // trail ribbon
-    const trailK = Math.min(1, (run.mult - 1) / 8);
+    // trail ribbon: persists (fading) for ~0.9 s after the probe resolves
+    const fadeK = pr.state === 'dead' ? Math.min(1, run.reloadT / 0.9) : 1;
+    const multK = pr.state === 'dead' ? (pr.deadMult || 1) : run.mult;
+    const trailK = Math.min(1, (multK - 1) / 8);
     const trailCol = mixHex(TRAIL_A, TRAIL_B, trailK);
     const count = pr.trailCount;
-    if (count > 1) {
+    if (count > 1 && fadeK > 0.01) {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       ctx.lineCap = 'round';
@@ -368,8 +444,8 @@ export function createRenderer(canvas) {
         const y = view.oy + pr.trail[idx * 2 + 1] * s;
         if (i > 0) {
           const k = i / count;
-          ctx.globalAlpha = 0.42 * k * k + 0.04;
-          ctx.lineWidth = Math.max(0.7, (0.8 + k * 3.6) * s);
+          ctx.globalAlpha = (0.55 * k * k + 0.05) * fadeK;
+          ctx.lineWidth = Math.max(0.8, (1 + k * 4.6) * s);
           ctx.beginPath();
           ctx.moveTo(prevX, prevY);
           ctx.lineTo(x, y);
@@ -379,19 +455,21 @@ export function createRenderer(canvas) {
       }
       ctx.restore();
     }
-    // head
-    const [px, py] = worldToScreen(pr.x, pr.y);
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    const g = glowSprite(TRAIL_A);
-    const r = 13 * s;
-    ctx.globalAlpha = 0.9;
-    ctx.drawImage(g, px - r, py - r, r * 2, r * 2);
-    ctx.restore();
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(px, py, Math.max(1.8, 3.4 * s), 0, Math.PI * 2);
-    ctx.fill();
+    // head: bloomed, only while flying
+    if (pr.state === 'flying') {
+      const [px, py] = worldToScreen(pr.x, pr.y);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const g = glowSprite(trailK > 0.66 ? TRAIL_B : TRAIL_A);
+      const r = 16 * s;
+      ctx.globalAlpha = 0.9;
+      ctx.drawImage(g, px - r, py - r, r * 2, r * 2);
+      ctx.restore();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(px, py, Math.max(2, 3.6 * s), 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   function draw(run, fx, opts) {
@@ -410,6 +488,20 @@ export function createRenderer(canvas) {
     drawProbe(run, t, reduced);
     fx.draw(ctx, view);
     ctx.restore();
+
+    // eclipse scrim: dims the star and its corona so pause / game-over text
+    // stays legible no matter where the sun sits on screen
+    if (opts.state === 'gameover' || opts.paused) {
+      const sx = view.ox + SUN.x * view.s;
+      const sy = view.oy + SUN.y * view.s;
+      const R = Math.max(240, Math.min(cw, ch) * 0.44);
+      const eg = ctx.createRadialGradient(sx, sy, 0, sx, sy, R);
+      eg.addColorStop(0, 'rgba(7, 10, 26, 0.9)');
+      eg.addColorStop(0.55, 'rgba(7, 10, 26, 0.74)');
+      eg.addColorStop(1, 'rgba(7, 10, 26, 0)');
+      ctx.fillStyle = eg;
+      ctx.fillRect(0, 0, cw, ch);
+    }
 
     // flash
     if (fx.flashA > 0.01) {
