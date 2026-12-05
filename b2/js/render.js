@@ -23,7 +23,7 @@ export function createRenderer(canvas) {
 
   // aim preview buffer: up to 1080 path points (2 floats each) + slack
   const previewBuf = new Float32Array(2400);
-  const aimStats = { minD: new Float32Array(16), crashed: 0, endX: 0, endY: 0 };
+  const aimStats = { minD: new Float32Array(16), bestStep: new Int32Array(16), crashed: 0, hitJ: -1, endX: 0, endY: 0 };
   const PREVIEW_STEPS = 1080;   // 1080 * (1/240) = 4.5 s of flight previewed
 
   // dust motes (procedural, no state)
@@ -306,8 +306,8 @@ export function createRenderer(canvas) {
   }
 
   function drawAim(run, aim, t) {
-    if (!aim || !aim.active) return;
-    if (run.probe.state !== 'ready') return;
+    if (!aim || !aim.active) { window.__preview = null; return; }
+    if (run.probe.state !== 'ready') { window.__preview = null; return; }
     const s = view.s;
     const [lx, ly] = worldToScreen(LAUNCHER.x, LAUNCHER.y);
     const { angle, power } = aim;
@@ -338,14 +338,25 @@ export function createRenderer(canvas) {
       ctx.fill();
     }
 
-    // first planet the path would graze: ghost ring + what it pays
+    // first planet the path would graze: ghost ring + what it pays.
+    // QA05: never promise a payout on a planet the path dies on, and draw the
+    // ring where the planet WILL BE at closest approach — planets orbit at
+    // arcade speed, so a ring at their current position decays out of the
+    // graze window before the probe arrives.
     let gi = -1;
     for (let j = 0; j < np; j++) {
+      if (j === aimStats.hitJ) continue;
       if (aimStats.minD[j] < run.planets[j].r * 2.6) { gi = j; break; }
     }
+    // debug hook for QA: what the preview promises (crashed 0-3, hitJ, gi)
+    window.__preview = { crashed: aimStats.crashed, hitJ: aimStats.hitJ, gi };
     if (gi >= 0) {
       const gp = run.planets[gi];
-      const [gcx, gcy] = worldToScreen(gp.x, gp.y);
+      const gt = (aimStats.bestStep[gi] + 1) / 240;   // sim time of closest approach
+      const ga = gp.a + gp.w * run.speedScale * gt;
+      const gpx = SUN.x + Math.cos(ga) * gp.orbitR;
+      const gpy = SUN.y + Math.sin(ga) * gp.orbitR;
+      const [gcx, gcy] = worldToScreen(gpx, gpy);
       ctx.globalAlpha = 0.68 + 0.22 * Math.sin(t * 5);
       ctx.strokeStyle = gp.color;
       ctx.lineWidth = Math.max(1.4, 2.2 * s);
@@ -528,8 +539,8 @@ export function createRenderer(canvas) {
     if (opts.state === 'attract') {
       const bh = ch * 0.4;
       const tg = ctx.createLinearGradient(0, 0, 0, bh);
-      tg.addColorStop(0, 'rgba(7, 10, 26, 0.62)');
-      tg.addColorStop(0.62, 'rgba(7, 10, 26, 0.3)');
+      tg.addColorStop(0, 'rgba(7, 10, 26, 0.74)');
+      tg.addColorStop(0.55, 'rgba(7, 10, 26, 0.42)');
       tg.addColorStop(1, 'rgba(7, 10, 26, 0)');
       ctx.fillStyle = tg;
       ctx.fillRect(0, 0, cw, bh);

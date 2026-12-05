@@ -182,7 +182,15 @@ function handleEvent(e) {
       fx.shake(15);
       fx.hitstop(0.07);
       fx.flash(0.3, '#ffd9a0');
-      showHint('crashed · pass beside a planet, not through', 2600);
+      // QA05: the hint names what actually killed the probe — sun crashes were
+      // being told the planet lesson.
+      showHint(
+        e.cause === 'sun'
+          ? 'burned · bend the arc around the flame'
+          : 'crashed · pass beside a planet, not through',
+        2600
+      );
+      kbTouched = false;   // no ghost keyboard preview after respawn (QA05)
       audio.crash();
       break;
     case 'lost':
@@ -191,6 +199,7 @@ function handleEvent(e) {
       fx.shake(3);
       fx.flash(0.05, '#8fb7ff');
       showHint('lost to space · stay in the system', 2600);
+      kbTouched = false;
       audio.lost();
       break;
     case 'gameover':

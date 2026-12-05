@@ -54,6 +54,22 @@ html, body {
   background: none;
 }
 
+/* QA05: local elliptical scrim behind the wordmark block — attract planets
+   orbiting through the type read as muted depth, not collisions. Single-layer
+   gradient (multi-layer DOM gradients do not paint, QA02). Sized to stop
+   above the sun's top edge at every supported viewport. */
+#title::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 52%;
+  background: radial-gradient(60% 42% at 50% 30%, rgba(7, 10, 26, 0.62) 0%, rgba(7, 10, 26, 0.3) 55%, rgba(7, 10, 26, 0) 100%);
+  pointer-events: none;
+}
+#title > * { position: relative; z-index: 1; }
+
 #title h1 {
   font-size: clamp(2.2rem, 8vw, 5rem);
   font-weight: 200;
@@ -137,7 +153,10 @@ html, body {
   pointer-events: none;
   z-index: 9;
   color: #e8ecff;
-  animation: fadein 0.5s ease both;
+  /* QA05: fill-mode `both` pinned the final keyframe's opacity forever and
+     beat `#hud.dimmed` — `backwards` keeps the entrance but lets the pause
+     dim apply once it ends. */
+  animation: fadein 0.5s ease backwards;
   transition: opacity 0.35s ease;
 }
 
@@ -292,6 +311,9 @@ html, body {
     text-indent: 0.13em;
     max-width: 94vw;
     text-wrap: balance;
+    /* QA05: two-line hints on phones were hugging the bottom edge; lift clear
+       of the launcher's thumb-zone ring (launcher sits at h−165). */
+    bottom: max(46px, calc(env(safe-area-inset-bottom) + 36px));
   }
 }
 
