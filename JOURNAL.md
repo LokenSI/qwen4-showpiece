@@ -206,7 +206,7 @@ Next: commit, then art-director (first impression gate ≥4/5).
 - Desktop regression (1280×720 over + attract) and console 0 errors / 0 warnings after reload: clean.
 - Next: confirming art-director round 08 launched 21:58; fix-or-reject its findings, then the final summary.
 
-## 22:12 — QA round 08 (art-director, confirming): PASS, first impression 5/5 — gate cleared with margin
+## 22:10 — QA round 08 (art-director, confirming): PASS, first impression 5/5 — gate cleared with margin
 - Verdict PASS, 0 blockers, 0 majors. Scores: first impression 5, cohesion 5, motion 5, feel 4, finish 4,
   originality 5. All three round-07 fixes confirmed: breath = diffuse cyan-white wash in 4 gated captures (no rim,
   no moat, no stacking); attract pulse objectively measured (200 samples / 20 s at the star: clean ~2.0 s sine,
@@ -231,3 +231,54 @@ Next: commit, then art-director (first impression gate ≥4/5).
   and re-raising alpha risks the rim read returning; the roundest-element nit (max-radius breath ring) accepted as
   edge light.
 - Next: confirming art-director round 09 on the two CSS fixes, then the final JOURNAL summary.
+
+## 22:17 — QA round 09 (art-director, confirming): PASS, first impression 5/5 — gate closed, project done
+- Verdict PASS, 0 blockers, 0 majors. Scores: first impression 5, cohesion 5, motion 5, feel 4, finish 4,
+  originality 5. Both round-08 fixes landed and measured, not just seen: plate padding-bottom computes 75.96px at
+  844h, attract seam ≈85px against the ≈90px wordmark-to-corona gap (one rhythm), the paused plate carries the
+  fix, and the portrait block does not leak to 1280×720; muted slash computes rgb(207,232,255) and reads calm at
+  7× on both viewports. Protect list spot-check intact; console 0 errors / 0 warnings after reload AND after a
+  full attract→play→pause→over→restart cycle incl. three forced star dives.
+- Remaining items, all optional, all closed with reasons — no code changes this round:
+  1. Transient sprites hugging the desktop poster type (carried from 08 minor #2): re-rejected, same call as
+     22:10 — re-authoring attract spawn geometry inside the freeze window is risk without rehearsal; sprites drift
+     behind DOM type and the plate bed keeps type legible; the report frames it "if ever revisited". Recorded as a
+     known limitation below.
+  2. Phone attract footer now the emptiest zone (~175px): accepted as-is — the report's own fix-1 note reads the
+     freed space as "an intentional footer zone, not a seam". A best-score line would add poster text (brief:
+     little text) and seating the star lower would move verified play-field geometry inside the freeze window.
+  3. #over band ≈37px lower than the attract/paused band on phone: rejected — the 68vh over-plate height IS the
+     round-07 fix that pulled the score row up and closed the over island; aligning it to 76vh would push the
+     score row back down into that island. Only visible flipping between posters; the report marks it optional.
+- Gate met and closed: playtester 03 (0 blockers) + art-director 08 and 09 (PASS, first impression 5/5). No
+  round 10: zero code changed since the 09 confirmation and the freeze window forbids churn.
+
+## Final summary
+
+**PULSAR — a one-button orbital dive.** A glowing mote orbits a pulsing star in a navy void. Hold to dive inward,
+release to ride outward: thread the mint sparks for combo and multiplier, dodge the magenta shards (three lives),
+and at combo ≥15 trigger OVERDRIVE — eight seconds of gold, double points, denser sparks. One level per twelve
+sparks; the star beats on a fixed period and the whole system breathes with it. No text walls, no menus beyond
+one button: attract mode shows an AI ghost auto-playing behind the title until you dive.
+
+**How to play:** click / tap / Space — hold to dive, release to rise. Esc pauses. M (or the speaker button)
+mutes. After a run, tap to dive again. Best score persists in localStorage; sound is Web Audio only and starts
+after your first gesture. `prefers-reduced-motion` swaps the pulse for a static glow.
+
+**What the last QA round said (art-director 09, 22:17):** PASS — 0 blockers, 0 majors; first impression 5/5,
+cohesion 5, motion 5, feel 4, finish 4, originality 5; console 0/0 after reload and a full state cycle. The
+playtester gate (round 03, 0 blockers) and the art-director gate (rounds 08 and 09, first impression 5/5) are both
+met. Feel and finish sit at 4 by the director's own notes: the hit-impact window is uncapturable at screenshot
+cadence (code-gated only), and the phone footer / over-band offsets are accepted as-is above.
+
+**Known limitations:**
+- Trail goes sparse-dotted at very high rim speed (watch item from rounds 05/07): only visible in OD frames,
+  reads as speed beading rather than breakage; left as-is.
+- Transient world sprites can drift behind the poster type on title/over screens (rounds 07/08/09 minor): DOM type
+  stacks above the canvas and the plate bed keeps type legible; re-authoring attract spawn geometry was rejected
+  as freeze-window risk.
+- Phone portrait letterboxes the arena (width-constrained by design): posters re-compose for it, play field is
+  smaller than desktop; the attract footer and the ≈37px over-band offset are accepted as intentional.
+- Headless software-WebGL frames run lower than a real GPU; 60 fps was verified via frame timing, not wall-clock.
+- Mute state is in-memory only (not persisted): a reload returns to unmuted by design.
+- Three.js 0.187 remains vendored per the brief but is unused — the piece is canvas 2D by choice.
