@@ -6,7 +6,7 @@
 <title>PERIHELION — gravity-surfing chain game</title>
 <meta name="description" content="Drag to aim a probe, ride real gravity, chain planet flybys and keep the multiplier climbing.">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="css/ui.css">
+<link rel="stylesheet" href="css/ui.css?v=15">
 </head>
 <body>
 <canvas id="scene" aria-label="Perihelion game canvas"></canvas>
@@ -34,8 +34,10 @@
 <!-- game over -->
 <div id="gameover" class="screen" hidden>
   <h2>RUN OVER</h2>
-  <p class="scorelabel">score</p>
-  <p class="finalscore"><span id="finalscore">0</span></p>
+  <div class="scorestack">
+    <p class="scorelabel">score</p>
+    <p class="finalscore"><span id="finalscore">0</span></p>
+  </div>
   <p class="finalbest" id="finalbest">BEST 0</p>
   <p class="cta" id="cta-over">click or press space — fly again</p>
 </div>
@@ -55,6 +57,6 @@
   </svg>
 </button>
 
-<script type="module" src="js/main.js"></script>
+<script type="module" src="js/main.js?v=15"></script>
 </body>
 </html>

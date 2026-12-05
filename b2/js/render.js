@@ -38,6 +38,7 @@ export function createRenderer(canvas) {
 
   function resize(w, h, newDpr) {
     cw = w; ch = h; dpr = newDpr;
+    view.ch = ch;   // QA12: fx popups fade in the lockup band too (fx.js)
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
     canvas.style.width = w + 'px';
@@ -128,6 +129,16 @@ export function createRenderer(canvas) {
 
   function worldToScreen(x, y) {
     return [view.ox + x * view.s, view.oy + y * view.s];
+  }
+
+  // QA12 top 1: thin world lines — preview dots, graze ring, crash ×, trail
+  // ribbon, probe head — fade out as they climb into the top of the viewport,
+  // so nothing draws through the wordmark band. A trail or × crossing the type
+  // is the one thing that makes a pristine poster look like a bug (QA12 r12).
+  // Zero above 18% of viewport height, full strength below 34%.
+  function lockFade(sy) {
+    const f = (sy / ch - 0.18) / 0.16;
+    return f <= 0 ? 0 : f >= 1 ? 1 : f;
   }
 
   function drawBackground(t, reduced, px, py) {
@@ -343,10 +354,13 @@ export function createRenderer(canvas) {
       // QA06: raise the floor (0.34→0.42) and stop the far-half dots shrinking
       // away, so the curve stays readable all the way to its payoff markers.
       const fade = k > 0.86 ? (1 - k) / 0.14 : 1;
-      ctx.globalAlpha = (0.42 + 0.24 * (1 - k) * (1 - k)) * fade;
+      const py = view.oy + previewBuf[i * 2 + 1] * s;
+      const lf = lockFade(py);
+      if (lf <= 0.02) continue;
+      ctx.globalAlpha = (0.42 + 0.24 * (1 - k) * (1 - k)) * fade * lf;
       const r = Math.max(1.15, (2.8 - k * 1.1) * s);
       ctx.beginPath();
-      ctx.arc(view.ox + previewBuf[i * 2] * s, view.oy + previewBuf[i * 2 + 1] * s, r, 0, Math.PI * 2);
+      ctx.arc(view.ox + previewBuf[i * 2] * s, py, r, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -380,7 +394,8 @@ export function createRenderer(canvas) {
       const gpx = SUN.x + Math.cos(ga) * gp.orbitR;
       const gpy = SUN.y + Math.sin(ga) * gp.orbitR;
       const [gcx, gcy] = worldToScreen(gpx, gpy);
-      ctx.globalAlpha = 0.68 + 0.22 * Math.sin(t * 5);
+      const lf = lockFade(gcy);   // QA12: promise markers stay out of the lockup
+      ctx.globalAlpha = (0.68 + 0.22 * Math.sin(t * 5)) * lf;
       ctx.strokeStyle = gp.color;
       ctx.lineWidth = Math.max(1.4, 2.2 * s);
       ctx.beginPath();
@@ -389,7 +404,7 @@ export function createRenderer(canvas) {
       // anchor the payout label to the top of the ghost ring: never collides
       // with the crash ×, which always sits inside the body (QA03). Larger and
       // warm-glowing so the promise reads at a glance (QA04).
-      ctx.globalAlpha = 1;
+      ctx.globalAlpha = lf;
       ctx.fillStyle = gp.color;
       ctx.font = '700 ' + Math.max(12, 15 * s) + 'px ui-sans-serif, system-ui, sans-serif';
       ctx.textAlign = 'center';
@@ -404,20 +419,24 @@ export function createRenderer(canvas) {
     // point reads as loudly as the graze ring already does.
     if (aimStats.crashed === 1 || aimStats.crashed === 2) {
       const [ex, ey] = worldToScreen(aimStats.endX, aimStats.endY);
-      ctx.save();
-      ctx.globalAlpha = 0.72;
-      const cg = glowSprite('#ff7e67');
-      const cr = 25 * s;
-      ctx.drawImage(cg, ex - cr, ey - cr, cr * 2, cr * 2);
-      ctx.restore();
-      ctx.globalAlpha = 1;
-      ctx.strokeStyle = '#ffa58f';
-      ctx.lineWidth = Math.max(2.2, 3.4 * s);
-      const q = 11 * s;
-      ctx.beginPath();
-      ctx.moveTo(ex - q, ey - q); ctx.lineTo(ex + q, ey + q);
-      ctx.moveTo(ex + q, ey - q); ctx.lineTo(ex - q, ey + q);
-      ctx.stroke();
+      const lf = lockFade(ey);   // QA12: the death × must not sit on the tagline
+      if (lf > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = 0.72 * lf;
+        const cg = glowSprite('#ff7e67');
+        const cr = 25 * s;
+        ctx.drawImage(cg, ex - cr, ey - cr, cr * 2, cr * 2);
+        ctx.restore();
+        ctx.globalAlpha = lf;
+        ctx.strokeStyle = '#ffa58f';
+        ctx.lineWidth = Math.max(2.2, 3.4 * s);
+        const q = 11 * s;
+        ctx.beginPath();
+        ctx.moveTo(ex - q, ey - q); ctx.lineTo(ex + q, ey + q);
+        ctx.moveTo(ex + q, ey - q); ctx.lineTo(ex - q, ey + q);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
     }
     ctx.restore();
 
@@ -496,12 +515,15 @@ export function createRenderer(canvas) {
         const y = view.oy + pr.trail[idx * 2 + 1] * s;
         if (i > 0) {
           const k = i / count;
-          ctx.globalAlpha = (0.55 * k * k + 0.05) * fadeK;
-          ctx.lineWidth = Math.max(0.8, (1 + k * 4.6) * s);
-          ctx.beginPath();
-          ctx.moveTo(prevX, prevY);
-          ctx.lineTo(x, y);
-          ctx.stroke();
+          const lf = lockFade(y);   // QA12: trail fades before the wordmark band
+          ctx.globalAlpha = (0.55 * k * k + 0.05) * fadeK * lf;
+          if (lf > 0.02) {
+            ctx.lineWidth = Math.max(0.8, (1 + k * 4.6) * s);
+            ctx.beginPath();
+            ctx.moveTo(prevX, prevY);
+            ctx.lineTo(x, y);
+            ctx.stroke();
+          }
         }
         prevX = x; prevY = y;
       }
@@ -510,17 +532,22 @@ export function createRenderer(canvas) {
     // head: bloomed, only while flying
     if (pr.state === 'flying') {
       const [px, py] = worldToScreen(pr.x, pr.y);
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      const g = glowSprite(trailK > 0.66 ? TRAIL_B : TRAIL_A);
-      const r = 16 * s;
-      ctx.globalAlpha = 0.9;
-      ctx.drawImage(g, px - r, py - r, r * 2, r * 2);
-      ctx.restore();
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(px, py, Math.max(2, 3.6 * s), 0, Math.PI * 2);
-      ctx.fill();
+      const lf = lockFade(py);   // QA12: head glow fades with the trail
+      if (lf > 0.02) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const g = glowSprite(trailK > 0.66 ? TRAIL_B : TRAIL_A);
+        const r = 16 * s;
+        ctx.globalAlpha = 0.9 * lf;
+        ctx.drawImage(g, px - r, py - r, r * 2, r * 2);
+        ctx.restore();
+        ctx.globalAlpha = lf;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(px, py, Math.max(2, 3.6 * s), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
     }
   }
 
