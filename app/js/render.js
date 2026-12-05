@@ -13,7 +13,7 @@ export function createRenderer(canvas) {
   const view = { s: 1, ox: 0, oy: 0 };
 
   // background layers
-  let bgCanvas = null, vigCanvas = null;
+  let bgCanvas = null, vigCanvas = null, bandCanvas = null;
   let stars = [];           // {x,y,r,base,sp,ph}
   const NEB = [
     { color: '#3a2a6e', fx: 0.2, fy: 0.28, fs: 0.62, drift: 0.05 },
@@ -86,28 +86,58 @@ export function createRenderer(canvas) {
     vg.addColorStop(1, 'rgba(3,5,14,0.55)');
     vctx.fillStyle = vg;
     vctx.fillRect(0, 0, w, h);
+
+    // faint milky-way band with a dust of stars, pre-rendered once per resize
+    bandCanvas = document.createElement('canvas');
+    bandCanvas.width = Math.max(2, Math.round(w));
+    bandCanvas.height = Math.max(2, Math.round(h));
+    const kctx = bandCanvas.getContext('2d');
+    kctx.translate(w / 2, h / 2);
+    kctx.rotate(-0.42);
+    const bandH = Math.max(150, h * 0.52);
+    const bg2 = kctx.createLinearGradient(0, -bandH / 2, 0, bandH / 2);
+    bg2.addColorStop(0, 'rgba(96,116,196,0)');
+    bg2.addColorStop(0.35, 'rgba(96,116,196,0.05)');
+    bg2.addColorStop(0.5, 'rgba(150,140,220,0.08)');
+    bg2.addColorStop(0.65, 'rgba(96,116,196,0.05)');
+    bg2.addColorStop(1, 'rgba(96,116,196,0)');
+    kctx.fillStyle = bg2;
+    kctx.fillRect(-w, -bandH / 2, w * 2, bandH);
+    for (let i = 0; i < 110; i++) {
+      kctx.globalAlpha = 0.04 + Math.random() * 0.09;
+      kctx.fillStyle = '#ffffff';
+      kctx.fillRect((Math.random() * 2 - 1) * w, (Math.random() * 2 - 1) * bandH * 0.42, 1, 1);
+    }
+    kctx.globalAlpha = 1;
   }
 
   function worldToScreen(x, y) {
     return [view.ox + x * view.s, view.oy + y * view.s];
   }
 
-  function drawBackground(t, reduced) {
+  function drawBackground(t, reduced, px, py) {
     ctx.drawImage(bgCanvas, 0, 0, cw, ch);
-    // nebulae, slow drift
+    // milky band, parallaxed half as much as the nebulae
+    if (bandCanvas) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.drawImage(bandCanvas, reduced ? 0 : px * 4, reduced ? 0 : py * 3, cw, ch);
+      ctx.restore();
+    }
+    // nebulae, slow drift + parallax
     const m = Math.max(cw, ch);
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     for (let i = 0; i < NEB.length; i++) {
       const nb = NEB[i];
-      const dx = reduced ? 0 : Math.sin(t * nb.drift + i * 2.1) * 14;
-      const dy = reduced ? 0 : Math.cos(t * nb.drift * 0.8 + i * 1.7) * 10;
+      const dx = (reduced ? 0 : Math.sin(t * nb.drift + i * 2.1) * 14) + (reduced ? 0 : px * 9);
+      const dy = (reduced ? 0 : Math.cos(t * nb.drift * 0.8 + i * 1.7) * 10) + (reduced ? 0 : py * 7);
       const size = m * nb.fs;
       ctx.globalAlpha = 0.5 + (reduced ? 0 : Math.sin(t * 0.11 + i) * 0.08);
       ctx.drawImage(nebulaSprite(nb.color), nb.fx * cw - size / 2 + dx, nb.fy * ch - size / 2 + dy, size, size);
     }
     ctx.restore();
-    // stars
+    // stars, two parallax layers
     ctx.save();
     for (let i = 0; i < stars.length; i++) {
       const st = stars[i];
@@ -115,7 +145,9 @@ export function createRenderer(canvas) {
       ctx.globalAlpha = a;
       ctx.fillStyle = st.layer === 0 ? '#cdd6ff' : '#ffffff';
       const r = st.r;
-      ctx.fillRect(st.x - r / 2, st.y - r / 2, r, r);
+      const ox = reduced ? 0 : px * (st.layer === 0 ? 4 : 9);
+      const oy = reduced ? 0 : py * (st.layer === 0 ? 3 : 7);
+      ctx.fillRect(st.x - r / 2 + ox, st.y - r / 2 + oy, r, r);
     }
     ctx.restore();
   }
@@ -142,12 +174,12 @@ export function createRenderer(canvas) {
     const esc = run.sunPulse * 0.35;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    // corona
-    const gR = SUN.r * (6.4 + pulse * 2 + esc * 3) * s;
-    ctx.globalAlpha = 0.85;
+    // corona: tight and hot, not a screen-wide wash
+    const gR = SUN.r * (4.6 + pulse * 2 + esc * 3) * s;
+    ctx.globalAlpha = 0.6;
     ctx.drawImage(glowSprite('#ffb347'), sx - gR, sy - gR, gR * 2, gR * 2);
-    const gR2 = SUN.r * (3.1 + pulse + esc * 2) * s;
-    ctx.globalAlpha = 0.9;
+    const gR2 = SUN.r * (2.5 + pulse + esc * 2) * s;
+    ctx.globalAlpha = 0.8;
     ctx.drawImage(glowSprite('#fff3d6'), sx - gR2, sy - gR2, gR2 * 2, gR2 * 2);
     ctx.restore();
     // core disc
@@ -167,7 +199,7 @@ export function createRenderer(canvas) {
     const ps = run.planets;
     // orbit rings
     ctx.save();
-    ctx.strokeStyle = 'rgba(160,180,255,0.07)';
+    ctx.strokeStyle = 'rgba(160,180,255,0.09)';
     ctx.lineWidth = 1;
     for (let i = 0; i < ps.length; i++) {
       const p = ps[i];
@@ -190,13 +222,19 @@ export function createRenderer(canvas) {
       ctx.globalAlpha = 0.22 + p.pulse * 0.5;
       ctx.drawImage(halo, px - hr, py - hr, hr * 2, hr * 2);
       ctx.restore();
-      // disc
+      // disc, rotated so the shaded limb faces away from the sun
       const spr = planetSprite(p.color);
       const dr = r * (1 + p.pulse * 0.22);
-      ctx.drawImage(spr, px - dr, py - dr, dr * 2, dr * 2);
+      // sprite light comes from upper-left (-2.356 rad); aim it at the sun
+      const rot = Math.atan2(SUN.y - p.y, SUN.x - p.x) + 2.356;
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(rot);
+      ctx.drawImage(spr, -dr, -dr, dr * 2, dr * 2);
+      ctx.restore();
       // faint gravity-well ring: shows the score band around the planet
       ctx.save();
-      ctx.strokeStyle = hexA(p.color, 0.09);
+      ctx.strokeStyle = hexA(p.color, 0.14);
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.arc(px, py, r * 2.6, 0, Math.PI * 2);
@@ -357,9 +395,9 @@ export function createRenderer(canvas) {
   }
 
   function draw(run, fx, opts) {
-    const { t, aim, reduced } = opts;
+    const { t, aim, reduced, par } = opts;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    drawBackground(t, reduced);
+    drawBackground(t, reduced, par ? par.x : 0, par ? par.y : 0);
     drawDust(t, reduced);
 
     // world layer with shake

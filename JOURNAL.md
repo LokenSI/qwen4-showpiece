@@ -35,3 +35,10 @@ Next: commit, then playtester QA round 01.
 - Note: my earlier "pointer input broken" was wrong playwright-cli syntax (click takes a selector; drags are
   mousemove/mousedown/mousemove/mouseup), not a game bug. Input now also guards stale pointer ids.
 - Next: M2 look and feel (sun corona tightening, palette/motion pass), then art-director QA #02.
+
+## 22:40 — M2 look and feel
+- Sun corona tightened (4.6r/0.6 + 2.5r/0.8 instead of 6.4r/0.85 wash); planet sprites rotated so the shaded
+  limb faces away from the sun; orbit rings 0.09, score-band rings 0.14 (readable mechanic); pre-rendered
+  milky-way band + star dust; two-layer pointer parallax on stars/nebulae/band (gated by reduced motion).
+- Verified at 1920×1080: title + mid-flight shots, console 0 messages. Committed.
+- Next: art-director QA round 02 (needs first impression >= 4/5).

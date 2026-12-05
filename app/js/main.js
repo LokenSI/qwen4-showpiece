@@ -39,6 +39,13 @@ let gameoverT = 0;
 let best = 0;
 try { best = parseInt(localStorage.getItem('perihelion.best'), 10) || 0; } catch (e) { /* private mode */ }
 
+// pointer parallax for background depth (background layers only; world stays put)
+const par = { x: 0, y: 0, tx: 0, ty: 0 };
+window.addEventListener('pointermove', (e) => {
+  par.tx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+  par.ty = (e.clientY / Math.max(1, window.innerHeight)) * 2 - 1;
+});
+
 const aim = { active: false, angle: -1.0, power: 0.7 };
 const kbAim = { active: false, angle: -1.0, power: 0.75 };
 let kbTouched = false;
@@ -308,7 +315,10 @@ function frame(now) {
     }
   }
 
-  renderer.draw(run, fx, { t: now / 1000, aim: currentAim(), reduced, state });
+  const pk = reduced ? 0 : Math.min(1, dt * 2.2);
+  par.x += (par.tx - par.x) * pk;
+  par.y += (par.ty - par.y) * pk;
+  renderer.draw(run, fx, { t: now / 1000, aim: currentAim(), reduced, state, par });
   updateHUD();
   updateDebug(now, t0);
 }
