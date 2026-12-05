@@ -272,3 +272,13 @@ Next: commit, then playtester QA round 01.
 - Self-smoke of the same build before the round (/tmp/qa13.sh): full loop start → 3 probes → gameover → retry →
   pause/resume → mute/unmute → mid-run resize, console 0/0 (15-gameover.png, 15-retry.png).
 - Next: final art-director pass on the shipped build, then close.
+
+## 00:43 — QA round 12 (art-director, closing): 4/5, no regressions, three polish items
+Round 12 confirms the gate: first impression 4/5, cohesion 5, zero regressions vs round 10's protect
+list, console clean across every screen and size. Nothing functionally broken. Its top 3 are polish,
+not features, so I take all three if they fit: (1) fade thin world lines (probe trails, attract aim
+markers, popups, the frozen RM trail) as they enter the top ~25% so nothing scratches the wordmark;
+(2) schedule the first attract demo shot as a guaranteed graze so ring + "+100" popup land inside the
+first ~10 s of every load; (3) micro-scrim plate behind the game-over SCORE label+value (the QA11
+text-shadow helped but the label still rides the sun bloom). Fix order 3→1→2 (CSS first, then render
+fade, then AI guarantee), self-test each, then final commit.
