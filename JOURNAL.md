@@ -172,3 +172,44 @@ Next: commit, then playtester QA round 01.
   gates that fire probes can exhaust the run before the test (pause → mouseup → resume cancels a held aim for free);
   qa/shots/09-ring.png shows the aim frame mid-hold (preview honestly re-evaluated while I held ~1 s).
 - Console 0 errors / 0 warnings in all four self-test runs. Next: playtester round 08, foreground, confirmation gate.
+
+## 00:20 — QA round 08 (playtester): 1 major (promise vs flight), 3 minors; major fixed at the integrator level
+- Report qa/08-playtester.md: 0 blockers, 1 major, 3 minors. Major: the preview promise re-rolls within ~0.5-1 s of
+  holding and disagreed with the flight at release (ring promised, payout never arrived; × said planet 0 but the
+  flight burned on the sun; a 1 s hold flipped crash→chained flight). Ring-beyond-crash subclass stayed fixed.
+- Root cause, two coupling offsets: live flight jumped planet angles once per frame and then froze them across the
+  substeps, while simulatePath interleaves rotation per h substep; and release lands ≤1 frame after the last preview
+  draw, so flight step 0 saw a world the preview never simulated. Chaotic gravity amplifies both.
+- Fix: stepRun now advances planet angles one substep at a time inside the flight loop — same interleave, formula-
+  identical accel as simulatePath. drawAim snapshots angles + aim per frame; onUp restores the snapshot and flies the
+  DRAWN promise when the aim hasn't moved since the draw. Residual: after a mid-frame death the next frame's full-dt
+  updatePlanets overshoots ≤(SUB−s)·h of orbit, subpixel.
+- Self-test /tmp/qa08.sh reads __lastPromise AFTER mouseup (the exact drawn frame; drawAim early-returns once the aim
+  is released): 6/6 aims MATCH cause + planet index, crash timing within 11-35 ms of crashStep/240; the two crashed:0
+  aims were lost at the 30 s cap = MATCH-LATE (the drawn 4.5 s horizon stayed true). Console 0 errors / 0 warnings.
+- Minors fixed: pause CTA now "press P or Esc to resume" (Esc also pauses); a tap while the probe is not ready gets
+  "wait for the next probe" instead of silence. REJECT: attract planets crossing the tag/CTA band — the canvas top-band
+  scrim (rounds 03-04) mutes them as depth behind the wordmark by design, and the art director rated 4/5 with it in.
+- Next: playtester round 09 in the foreground as the confirmation gate, then the final JOURNAL summary.
+
+## 00:30 — QA round 09 (playtester): SHIP — 0 blockers, 0 majors, 4 minors; two fixed, one disproven, one rejected
+- Report qa/09-playtester.md: SHIP. Gate met (this report + art-director 4/5 in round 06). 61 fps software-rendered,
+  console clean at load/mid-play/gameover/retry/three resizes/62 s idle.
+- Minor 3 FIXED: reflex Space/Enter mid-run fired at the default keyboard aim and cost a life. onKey now fires only
+  once the player has aimed by keyboard (kbTouched); before that it shows "arrows aim · space fires". Self-test:
+  Space mid-run with no arrows -> probe stays ready + hint; ArrowUp+Space -> flying. Keyboard flow intact.
+- Minor 4 DISPROVEN: two zero-length taps at (100,100) mid-run -> hint "press, drag, then release" at opacity 0.85
+  on both. The cancel paths have carried hints since QA07; "silence" was most likely sampled outside the 1.8 s
+  window or on a stale build. No change made.
+- Minor 1 FIXED after four carries: the CTA line sat in the title scrim's fade zone, so attract planets crossing it
+  read as collisions with the type (09-t5). Added #title::after — a tight local ellipse (top 25%, height 12%, single
+  radial layer, peak alpha 0.55) behind just that line; its fade ends at 37% vh, well above the sun's top edge. A
+  planet behind the line now renders at ~32% luminance = depth, not collision. No banding in two attract frames;
+  computed style confirms the single layer paints.
+- Minor 2 REJECTED (unshown +100 graze on one release): mechanism is the preview horizon, not divergence — the
+  preview draws 4.5 s (1080 steps) while flight runs to 30 s; a graze past 4.5 s is invisible but real. Round 08
+  made preview and flight share one integrator and interleave (6/6 fidelity, crash timing within 35 ms of the
+  predicted step); round 09 confirmed the harmful direction is gone. The residual pays BONUS points (favorable
+  direction; the curve fades and reads as "continues"). Extending the horizon to 30 s would cost 7x sim per aim
+  frame and draw an unreadable curve.
+- Next: art-director round 10 to confirm the attract scrim change holds the first impression; then final summary.

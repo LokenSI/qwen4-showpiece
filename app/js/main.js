@@ -435,7 +435,13 @@ bindInput(canvas, {
     }
     if (paused) return;
     if (key === ' ' || key === 'Enter') {
-      if (run.probe.state === 'ready') launchProbe(run, kbAim.angle, kbAim.power);
+      // QA09 minor 3: a reflex Space mid-run must not cost a life at the
+      // default aim. Once the player has aimed by keyboard, Space fires as
+      // expected; before that it teaches the controls instead of shooting.
+      if (run.probe.state === 'ready') {
+        if (kbTouched) launchProbe(run, kbAim.angle, kbAim.power);
+        else showHint('arrows aim · space fires', 2200);
+      }
       return;
     }
     if (repeat) return;
