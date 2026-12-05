@@ -2,9 +2,9 @@
 
 Deadline: 23:03 CET today. Last 25% (no new features) starts ~22:10.
 
-Status (20:20): M0–M4 done. QA round 01 (playtester) 0 blockers; round 02 (art-director) first impression 4/5 →
-gate met; top-3 polish round landed; M4 harden complete (see JOURNAL 20:20).
-Remaining: final QA round (playtester then art-director, one at a time) → fix findings → final summary.
+Status (20:50): M0–M4 done. QA-01 (playtester) 0 blockers; QA-02 (art-director) first impression 4/5 → gate met.
+QA-03 (playtester) FIX: 0 blockers; 2 majors + 4 minors/nits fixed, 3 findings rejected with reasons (JOURNAL 20:50).
+Remaining: art-director confirming pass → final JOURNAL summary.
 
 ## Concepts considered
 

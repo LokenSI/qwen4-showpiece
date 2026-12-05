@@ -76,3 +76,32 @@ Next: commit, then art-director (first impression gate ≥4/5).
   .show for non-attract states). Now cleared on every non-playing state; lifecycle verified: attract hidden →
   play shows → hides after 6 s → attract hidden.
 - M4 done. Next: final QA round — playtester then art-director, one at a time.
+
+## 20:50 — QA-03 fix round (playtester round 03)
+- Playtester round 03 (qa/03-playtester.md): Verdict FIX — 0 blockers, 2 majors, 5 minors, 2 nits.
+- Major 1 (attract OVERDRIVE leak over the title): fixed — startOD() and the onCollect banner hook are gated
+  on W.mode === 'playing' (world.js collect()), mirroring the level toast. Attract ghost now reaches combo 15+
+  with od:0 — no gold banner / blown-out corona over the wordmark; star stays incandescent. Verified.
+- Major 2 (trail ribbon folds a ~75° crease at the rim in the first second): fixed — soft-rim damping
+  (CFG.RIM 0.11, RIM_K 26) bleeds radial speed as the mote nears a bound so it eases into orbit at the rim
+  instead of slamming the clamp. Trail is one smooth arc; mote still reaches R_OUT 0.94. Verified.
+- Minor (a) losing the combo is invisible: fixed — onComboLost now also calls ui.comboLost(): a red flash +
+  shake on the multiplier (#mult.lost + @keyframes multlost; animation off under reduced motion, colour kept).
+  Verified on a forced spark expiry: class + animation applied, colour settles to --danger.
+- Minor (b) 0.8 s overLock eats a mashing player's first restart tap: fixed — lowered to 0.35 s (main.js
+  press()), so "tap to dive again" is actionable as soon as it fades in; the legible-but-dead window is gone.
+  Restart verified (over → playing, lives/score reset).
+- Minor (c) 320 px subtitle orphaned "dive": fixed — .sub text-wrap: balance + letter-spacing .2em ≤360 px.
+  One clean line at 320 px and 375 px. Verified by screenshot.
+- Nit (game-over HUD score duplicates the overlay "SCORE n"): fixed — #scorebox opacity 0 in the over state
+  (fades out via its existing transition). Verified on the over screen.
+- Rejected (d) 390×844 "empty bands": the arena is a width-constrained circle on a tall phone (arenaR =
+  w*0.47 ≈ 183 px, render.js:128); the bands carry the HUD/controls and read as intentional breathing room.
+  Enlarging risks horizontal clipping/distortion of the circular playfield. Not changed.
+- Rejected (e) idling loses all 3 lives in ~30-45 s: anti-camping is deliberate ("hesitation is punished");
+  the effective levers (shard drift/recycle) are balance-sensitive and active play is forgiving. 30-45 s still
+  yields several informative deaths. Not changed.
+- Rejected Nit (ghost trail sweeps the wordmark / "click · tap · space"): the title text is a DOM overlay
+  stacked above the canvas, so the trail passes behind the letters and never obscures them; the ghost
+  auto-playing behind the title is the intended attract design. Not changed.
+- Console 0 errors / 0 warnings throughout. Next: commit, then the art-director confirming pass.
