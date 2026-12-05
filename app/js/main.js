@@ -1,6 +1,6 @@
 // PERIHELION — main: boot, loop, state machine, HUD, debug.
 
-import { STEP, LAUNCHER, createRun, launchProbe, stepRun } from './world.js';
+import { STEP, LAUNCHER, createRun, launchProbe, stepRun, restorePlanetAngles } from './world.js';
 import { createRenderer } from './render.js';
 import { createFx } from './fx.js';
 import { bindInput } from './input.js';
@@ -156,6 +156,7 @@ function handleEvent(e) {
       });
       fx.shake(2);
       audio.launch(e.power);
+      window.__lastDeath = null;
       break;
     case 'score':
       fx.ring(e.x, e.y, e.color, 18, 14);
@@ -175,6 +176,7 @@ function handleEvent(e) {
       audio.closeSfx();
       break;
     case 'crash':
+      window.__lastDeath = { type: e.type, cause: e.cause, j: e.j };
       fx.burst(e.x, e.y, {
         count: 56, speed: 260, colors: ['#ffcf6e', '#ff7e67', '#ffffff'],
         ttl: 1.0, size: 12, jitter: 6,
@@ -202,6 +204,7 @@ function handleEvent(e) {
       audio.crash();
       break;
     case 'lost':
+      window.__lastDeath = { type: e.type, cause: 'lost', j: e.j };
       fx.burst(e.x, e.y, { count: 22, speed: 110, color: '#8fb7ff', ttl: 0.9, size: 9 });
       fx.ring(e.x, e.y, '#8fb7ff', 16, 14);
       fx.shake(3);
@@ -380,6 +383,9 @@ bindInput(canvas, {
     if (state === 'playing' && !paused && run.probe.state === 'ready') {
       aim.active = true;
       updateAimFrom(wx, wy);
+    } else if (state === 'playing' && !paused) {
+      // QA08: a tap that can't aim still gets an answer, not silence.
+      showHint('wait for the next probe', 1200);
     }
   },
   onMove(wx, wy) {
@@ -395,7 +401,17 @@ bindInput(canvas, {
       return;
     }
     if (run.probe.state === 'ready' && !aim.tooShort && aim.power > 0.07) {
-      launchProbe(run, aim.angle, aim.power);
+      // QA08: fly the drawn promise. If the aim hasn't moved since the last
+      // preview draw, restore the world to that draw and launch from it, so
+      // release time can never disagree with what the player was looking at.
+      const sa = run.aimSnapAim;
+      if (run.aimSnap && sa &&
+          Math.abs(sa.angle - aim.angle) < 0.01 && Math.abs(sa.power - aim.power) < 0.01) {
+        restorePlanetAngles(run, run.aimSnap);
+        launchProbe(run, sa.angle, sa.power);
+      } else {
+        launchProbe(run, aim.angle, aim.power);
+      }
     } else {
       showHint('drag further, then release', 1800);
     }

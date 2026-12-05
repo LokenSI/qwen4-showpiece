@@ -82,6 +82,27 @@ export function accel(run, x, y, out) {
   }
 }
 
+// QA08: the aim preview is a promise; make the release keep it. Every preview
+// draw snapshots the planet angles (and the aim that produced the curve);
+// onUp restores them before launching, so the flight starts at the drawn world.
+export function snapPlanetAngles(run, out) {
+  const ps = run.planets;
+  const arr = out && out.length === ps.length ? out : new Float32Array(ps.length);
+  for (let i = 0; i < ps.length; i++) arr[i] = ps[i].a;
+  return arr;
+}
+
+export function restorePlanetAngles(run, arr) {
+  const ps = run.planets;
+  const n = Math.min(ps.length, arr.length);
+  for (let i = 0; i < n; i++) {
+    const p = ps[i];
+    p.a = arr[i];
+    p.x = SUN.x + Math.cos(p.a) * p.orbitR;
+    p.y = SUN.y + Math.sin(p.a) * p.orbitR;
+  }
+}
+
 export function launchProbe(run, angle, power) {
   const pr = run.probe;
   if (pr.state !== 'ready') return false;
@@ -106,7 +127,7 @@ export function pushTrail(pr) {
   if (pr.trailCount < 120) pr.trailCount++;
 }
 
-function killProbe(run, kind, cause) {
+function killProbe(run, kind, cause, j) {
   const pr = run.probe;
   pr.state = 'dead';
   pr.deadMult = run.mult;   // keep the trail's colour while it fades
@@ -119,7 +140,7 @@ function killProbe(run, kind, cause) {
     x = Math.min(W + BOUNDS * 0.4, Math.max(-BOUNDS * 0.4, x));
     y = Math.min(W + BOUNDS * 0.4, Math.max(-BOUNDS * 0.4, y));
   }
-  run.events.push({ type: kind, x, y, cause });
+  run.events.push({ type: kind, x, y, cause, j: j === undefined ? -1 : j });
 }
 
 function checkBodies(run) {
@@ -134,7 +155,7 @@ function checkBodies(run) {
     dx = pr.x - p.x; dy = pr.y - p.y;
     const d2 = dx * dx + dy * dy;
     const hitR = p.r + 5;
-    if (d2 < hitR * hitR) { killProbe(run, 'crash', 'planet'); return; }
+    if (d2 < hitR * hitR) { killProbe(run, 'crash', 'planet', i); return; }
     if (!pr.scored[i]) {
       const scoreR = p.r * 2.6;
       if (d2 < scoreR * scoreR) {
@@ -198,10 +219,21 @@ function escalate(run) {
 
 export function stepRun(run, dt) {
   run.t += dt;
-  updatePlanets(run, dt);
-  if (run.sunPulse > 0) run.sunPulse = Math.max(0, run.sunPulse - dt * 1.4);
-
   const pr = run.probe;
+  // QA08: while a probe flies, planet angles advance one substep at a time,
+  // interleaved with the probe exactly like simulatePath does — preview and
+  // flight integrate the same world, so the drawn promise is the flight.
+  // Off-flight the whole frame's step lands at once, as before.
+  if (pr.state === 'flying') {
+    const ps0 = run.planets;
+    for (let i = 0; i < ps0.length; i++) {
+      const p = ps0[i];
+      if (p.pulse > 0) p.pulse = Math.max(0, p.pulse - dt * 2.6);
+    }
+  } else {
+    updatePlanets(run, dt);
+  }
+  if (run.sunPulse > 0) run.sunPulse = Math.max(0, run.sunPulse - dt * 1.4);
   if (pr.state === 'dead') {
     run.reloadT -= dt;
     if (run.reloadT <= 0) {
@@ -222,7 +254,16 @@ export function stepRun(run, dt) {
 
   pr.flightT += dt;
   const h = dt / SUB;
+  const ps = run.planets;
   for (let s = 0; s < SUB; s++) {
+    // advance planet angles one substep, before the probe feels them (same
+    // interleaving as simulatePath — see QA08 note above)
+    for (let i = 0; i < ps.length; i++) {
+      const p = ps[i];
+      p.a += p.w * run.speedScale * h;
+      p.x = SUN.x + Math.cos(p.a) * p.orbitR;
+      p.y = SUN.y + Math.sin(p.a) * p.orbitR;
+    }
     accel(run, pr.x, pr.y, ACC);
     pr.vx += ACC.x * h;
     pr.vy += ACC.y * h;

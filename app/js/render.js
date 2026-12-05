@@ -1,7 +1,7 @@
 // PERIHELION — renderer. Canvas 2D, additive glow via pre-rendered sprites.
 // Screen space = CSS pixels; ctx is pre-scaled by DPR.
 
-import { W, SUN, LAUNCHER, SPEED_MIN, SPEED_MAX, simulatePath } from './world.js';
+import { W, SUN, LAUNCHER, SPEED_MIN, SPEED_MAX, simulatePath, snapPlanetAngles } from './world.js';
 import { glowSprite, planetSprite, nebulaSprite, hexA, mixHex } from './sprites.js';
 
 const TRAIL_A = '#6ff3ff';   // cyan at low chain
@@ -323,6 +323,12 @@ export function createRenderer(canvas) {
       Math.cos(angle) * sp, Math.sin(angle) * sp,
       previewBuf, PREVIEW_STEPS, aimStats
     );
+    // QA08: remember the world + aim this drawn curve promises, so onUp can
+    // restore the world to this exact draw and fly the promise it shows.
+    run.aimSnap = snapPlanetAngles(run, run.aimSnap);
+    if (!run.aimSnapAim) run.aimSnapAim = { angle: 0, power: 0 };
+    run.aimSnapAim.angle = angle;
+    run.aimSnapAim.power = power;
     const pts = n >> 1;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
@@ -357,8 +363,14 @@ export function createRenderer(canvas) {
       if (aimStats.bestStep[j] >= endStep) continue;
       if (aimStats.minD[j] < run.planets[j].r * 2.6) { gi = j; break; }
     }
-    // debug hook for QA: what the preview promises (crashed 0-3, hitJ, gi)
-    window.__preview = { crashed: aimStats.crashed, hitJ: aimStats.hitJ, gi, crashStep: aimStats.crashStep, giStep: gi >= 0 ? aimStats.bestStep[gi] : -1 };
+    // debug hook for QA: what the preview promises (crashed 0-3, hitJ, gi).
+    // QA08: mutated in place every aim frame, so __lastPromise always holds
+    // exactly what the player was last shown when they let go.
+    const lp = window.__lastPromise ||
+      (window.__lastPromise = { crashed: 0, hitJ: -1, gi: -1, crashStep: -1, giStep: -1 });
+    lp.crashed = aimStats.crashed; lp.hitJ = aimStats.hitJ; lp.gi = gi;
+    lp.crashStep = aimStats.crashStep; lp.giStep = gi >= 0 ? aimStats.bestStep[gi] : -1;
+    window.__preview = lp;
     if (gi >= 0) {
       const gp = run.planets[gi];
       const gt = (aimStats.bestStep[gi] + 1) / 240;   // sim time of closest approach
