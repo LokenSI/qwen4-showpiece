@@ -100,9 +100,20 @@ export function createFx(reduced) {
     fx.flashCol = color || '#ffffff';
   };
 
+  // QA06: expanding shockwave ring + brief radial pulse at one world point.
+  // Localizes the crash blowout at the impact instead of washing the whole
+  // frame grey (the old full-screen flash lifted the navy everywhere).
+  const S_MAX = 8;
+  const shocks = [];
+  fx.shock = function (x, y, color, radius) {
+    if (shocks.length >= S_MAX) shocks.shift();
+    shocks.push({ x, y, color, r: radius, t: 0, ttl: 0.75 });
+  };
+
   fx.clear = function () {
     fx.pCount = 0; fx.tCount = 0;
     fx.shakeAmp = 0; fx.hitstopT = 0; fx.flashA = 0;
+    shocks.length = 0;
   };
 
   fx.update = function (dt) {
@@ -155,6 +166,11 @@ export function createFx(reduced) {
     // flash decay
     fx.flashA *= Math.exp(-9 * dt);
     if (fx.flashA < 0.01) fx.flashA = 0;
+    // shockwave decay
+    for (let i = shocks.length - 1; i >= 0; i--) {
+      shocks[i].t += dt;
+      if (shocks[i].t >= shocks[i].ttl) shocks.splice(i, 1);
+    }
   };
 
   // Draw particles + popups. ctx is already in screen space (DPR-scaled).
@@ -162,6 +178,22 @@ export function createFx(reduced) {
     const s = view.s, ox = view.ox, oy = view.oy;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
+    // shockwave rings + core pulses (QA06)
+    for (let i = 0; i < shocks.length; i++) {
+      const k = shocks[i].t / shocks[i].ttl;
+      const ease = 1 - (1 - k) * (1 - k);
+      const sx = ox + shocks[i].x * s, sy = oy + shocks[i].y * s;
+      const rad = (10 + shocks[i].r * ease) * s;
+      ctx.globalAlpha = (1 - k) * 0.85;
+      ctx.strokeStyle = shocks[i].color;
+      ctx.lineWidth = Math.max(1.5, 5 * (1 - k) * s);
+      ctx.beginPath();
+      ctx.arc(sx, sy, rad, 0, Math.PI * 2);
+      ctx.stroke();
+      const ps = (16 + shocks[i].r * 0.5 * (1 - k)) * s;
+      ctx.globalAlpha = (1 - k) * (1 - k) * 0.9;
+      ctx.drawImage(glowSprite(shocks[i].color), sx - ps, sy - ps, ps * 2, ps * 2);
+    }
     for (let i = 0; i < fx.pCount; i++) {
       const lifeK = 1 - fx.pt[i] / fx.pttl[i];
       const alpha = lifeK * lifeK;

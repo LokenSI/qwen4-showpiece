@@ -50,9 +50,11 @@ export function createRenderer(canvas) {
     const portrait = h > w * 1.15;
     if (portrait) {
       view.s = Math.min(w / 640, h / 1010);
-      // never push the world so far left that the launcher leaves the frame
-      view.ox = Math.max(58 - LAUNCHER.x * view.s, w - 700 * view.s);
-      view.oy = h - 165 - LAUNCHER.y * view.s;
+      // QA06: nudge the system toward the optical centre (launcher anchor 58→44,
+      // right bleed window 700→720) and lift the frame 15px so the top dead band
+      // trims while the launcher stays in the lower-left thumb zone.
+      view.ox = Math.max(44 - LAUNCHER.x * view.s, w - 720 * view.s);
+      view.oy = h - 180 - LAUNCHER.y * view.s;
     } else {
       view.s = Math.min(w / W, h / W);
       view.ox = (w - W * view.s) / 2;
@@ -329,10 +331,12 @@ export function createRenderer(canvas) {
     for (let i = 2; i < pts; i += step) {
       const k = i / pts;
       // QA04: keep the line alive to its end marker — flat brightness for the
-      // whole path, fading only the last few dots
+      // whole path, fading only the last few dots.
+      // QA06: raise the floor (0.34→0.42) and stop the far-half dots shrinking
+      // away, so the curve stays readable all the way to its payoff markers.
       const fade = k > 0.86 ? (1 - k) / 0.14 : 1;
-      ctx.globalAlpha = (0.34 + 0.26 * (1 - k) * (1 - k)) * fade;
-      const r = Math.max(0.8, (2.8 - k * 1.4) * s);
+      ctx.globalAlpha = (0.42 + 0.24 * (1 - k) * (1 - k)) * fade;
+      const r = Math.max(1.15, (2.8 - k * 1.1) * s);
       ctx.beginPath();
       ctx.arc(view.ox + previewBuf[i * 2] * s, view.oy + previewBuf[i * 2 + 1] * s, r, 0, Math.PI * 2);
       ctx.fill();
@@ -376,19 +380,21 @@ export function createRenderer(canvas) {
       ctx.shadowBlur = 0;
     }
 
-    // crash marker: where the path dies — glow + larger, brighter × (QA04)
+    // crash marker: where the path dies — glow + larger, brighter × (QA04).
+    // QA06: arms ×1.5, heavier stroke, brighter and wider glow so the death
+    // point reads as loudly as the graze ring already does.
     if (aimStats.crashed === 1 || aimStats.crashed === 2) {
       const [ex, ey] = worldToScreen(aimStats.endX, aimStats.endY);
       ctx.save();
-      ctx.globalAlpha = 0.55;
+      ctx.globalAlpha = 0.72;
       const cg = glowSprite('#ff7e67');
-      const cr = 17 * s;
+      const cr = 25 * s;
       ctx.drawImage(cg, ex - cr, ey - cr, cr * 2, cr * 2);
       ctx.restore();
-      ctx.globalAlpha = 0.95;
-      ctx.strokeStyle = '#ff8f7a';
-      ctx.lineWidth = Math.max(1.6, 2.6 * s);
-      const q = 7.5 * s;
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = '#ffa58f';
+      ctx.lineWidth = Math.max(2.2, 3.4 * s);
+      const q = 11 * s;
       ctx.beginPath();
       ctx.moveTo(ex - q, ey - q); ctx.lineTo(ex + q, ey + q);
       ctx.moveTo(ex + q, ey - q); ctx.lineTo(ex - q, ey + q);

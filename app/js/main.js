@@ -176,12 +176,15 @@ function handleEvent(e) {
         count: 56, speed: 260, colors: ['#ffcf6e', '#ff7e67', '#ffffff'],
         ttl: 1.0, size: 12, jitter: 6,
       });
-      // heavier failure moment: double shockwave ring + brighter flash (QA04)
+      // heavier failure moment: double particle shockwave ring + an expanding
+      // shockwave and core pulse AT THE IMPACT (QA06). The QA04 full-frame flash
+      // lifted the whole navy to grey for a beat; the blowout now lives at the
+      // crash site and the frame around it stays intact.
       fx.ring(e.x, e.y, '#ff9d5c', 34, 26);
       fx.ring(e.x, e.y, '#fff3d6', 15, 12);
+      fx.shock(e.x, e.y, '#ffcf6e', 120);
       fx.shake(15);
       fx.hitstop(0.07);
-      fx.flash(0.3, '#ffd9a0');
       // QA05: the hint names what actually killed the probe — sun crashes were
       // being told the planet lesson.
       showHint(
@@ -207,7 +210,8 @@ function handleEvent(e) {
       break;
     case 'escalate':
       fx.ring(500, 430, '#ffcf6e', 55, 22);
-      fx.flash(0.1, '#ffe9a8');
+      fx.shock(500, 430, '#ffcf6e', 90);
+      fx.flash(0.04, '#ffe9a8');   // whisper only — the ring carries the moment (QA06)
       audio.escalate();
       break;
   }
@@ -239,9 +243,17 @@ function updateSim(dt) {
     if (gameoverT <= 0) toAttract();
   }
 
-  // drain events
+  // drain events — a throwing handler must never wedge the loop: the frame
+  // used to die before evs.length = 0, re-processing the same event forever
+  // with a frozen canvas. Drop the event, keep flying (QA06 hardening).
   const evs = run.events;
-  for (let i = 0; i < evs.length; i++) handleEvent(evs[i]);
+  for (let i = 0; i < evs.length; i++) {
+    try {
+      handleEvent(evs[i]);
+    } catch (err) {
+      console.warn('[peri] event handler failed, event dropped', err);
+    }
+  }
   evs.length = 0;
 
   prevProbeState = run.probe.state;
