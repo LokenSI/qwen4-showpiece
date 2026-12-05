@@ -153,16 +153,21 @@ export function createRenderer(canvas) {
     drawSprite(W.od > 0 ? SPRITES.gold : SPRITES.amber, cx, cy, corona * 1.05, 0.5 + 0.2 * pulse);
     drawSprite(SPRITES.white, cx, cy, coreR * 3.4, 0.95);
     if (W.mode !== 'playing') {
-      // overlays sit over the star: push the corona hotter so it still reads
-      // incandescent through the UI's dark plate (art direction, round 02)
-      drawSprite(SPRITES.white, cx, cy, coreR * 4.2, 0.4);
-      drawSprite(W.od > 0 ? SPRITES.gold : SPRITES.amber, cx, cy, corona * 1.5, 0.3);
+      // overlays sit over the star: the plate's veil dims it, so warm the corona
+      // back up. No extra white sprite — stacked white under the veil saturated
+      // into a flat grey disc behind the type (art direction 04, finding 3).
+      drawSprite(W.od > 0 ? SPRITES.gold : SPRITES.amber, cx, cy, corona * 1.4, 0.34);
     }
+    // beat halo: a soft band of light around the core, breathing with the pulse —
+    // light, not a drawn circle (art direction 04, finding 1)
+    const haloR = coreR * (2.3 + 0.3 * pulse);
+    const hg = ctx.createRadialGradient(cx, cy, haloR * 0.45, cx, cy, haloR * 1.45);
+    hg.addColorStop(0, 'rgba(255,206,150,0)');
+    hg.addColorStop(0.55, `rgba(255,206,150,${(0.055 + 0.06 * pulse).toFixed(3)})`);
+    hg.addColorStop(1, 'rgba(255,206,150,0)');
+    ctx.fillStyle = hg;
+    ctx.beginPath(); ctx.arc(cx, cy, haloR * 1.45, 0, TAU); ctx.fill();
     ctx.globalCompositeOperation = 'source-over';
-    // beat halo: a thin warm ring breathing with the pulse
-    ctx.strokeStyle = `rgba(255,206,150,${(0.08 + 0.1 * pulse).toFixed(3)})`;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.arc(cx, cy, coreR * (2.1 + 0.25 * pulse), 0, TAU); ctx.stroke();
     // solid core with soft edge
     const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, coreR);
     g.addColorStop(0, '#fffef8');
@@ -177,6 +182,21 @@ export function createRenderer(canvas) {
     for (const r of W.rings) {
       const k = 1 - r.rn / r.maxRn;
       const col = RING_COLORS[r.color] || RING_COLORS.cyan;
+      if (r.soft) {
+        // a band of light, not a line: radial gradient, alpha and width falling
+        // as the ripple expands — the star breathing outward (art direction 04)
+        const rr = r.rn * arenaR;
+        const band = arenaR * (0.028 + 0.05 * k);
+        const a = r.alpha * k * k;
+        if (a < 0.005 || rr <= band) continue;
+        const g = ctx.createRadialGradient(cx, cy, rr - band, cx, cy, rr + band);
+        g.addColorStop(0, col + '0)');
+        g.addColorStop(0.5, col + a.toFixed(3) + ')');
+        g.addColorStop(1, col + '0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(cx, cy, rr + band, 0, TAU); ctx.fill();
+        continue;
+      }
       ctx.strokeStyle = col + (r.alpha * k).toFixed(3) + ')';
       ctx.lineWidth = r.w * (0.6 + 0.4 * k);
       ctx.beginPath();

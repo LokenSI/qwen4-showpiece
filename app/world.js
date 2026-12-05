@@ -168,9 +168,9 @@ export function createWorld(hooks = {}) {
     }
   }
 
-  function ring(rn, v, maxRn, color, w, alpha = 0.8) {
+  function ring(rn, v, maxRn, color, w, alpha = 0.8, soft = false) {
     if (W.rings.length > 14) W.rings.shift();
-    W.rings.push({ rn, v, maxRn, color, w, alpha, t: 0 });
+    W.rings.push({ rn, v, maxRn, color, w, alpha, soft, t: 0 });
   }
 
   W.burst = burst;   // exposed for main.js (ignition)
@@ -413,7 +413,13 @@ export function createWorld(hooks = {}) {
     W.beatT += dt;
     if (W.beatT >= W.beatPeriod) {
       W.beatT -= W.beatPeriod;
-      ring(0.1, 0.4, 1.06, W.od > 0 ? 'gold' : 'amber', 2.4, 0.5);
+      // The per-beat ripple is a band of light, not a drawn circle (soft ring),
+      // and only in a real run: in attract it swept through the wordmark and
+      // the type stack (art direction 04, finding 1). The star's own pulse
+      // (corona + halo bloom) still breathes in every mode.
+      if (W.mode === 'playing') {
+        ring(0.1, 0.4, 1.06, W.od > 0 ? 'gold' : 'amber', 2.4, 0.5, true);
+      }
     }
 
     if (W.ghost) aiThink(dt);

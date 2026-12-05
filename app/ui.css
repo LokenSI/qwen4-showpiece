@@ -229,6 +229,23 @@ html, body {
   }
 }
 
+/* portrait phones: compose the title as a full poster (art direction 04,
+   finding 2). The arena is width-constrained — growing it would clip the
+   playfield — so instead the type spreads into the dead bands: wordmark up
+   top, the star itself as the un-veiled hero in the middle, subtitle and
+   start prompt down below. The plate's dark bed is dropped here; the bands
+   are empty navy and the type carries its own shadows. */
+@media (max-width: 480px) and (orientation: portrait) {
+  #title .plate {
+    height: 86vh;
+    width: 100%;
+    justify-content: flex-start;
+    padding: 0 16px;
+    background: none;
+  }
+  #title .sub { margin-top: auto; }   /* push sub + start into the bottom band */
+}
+
 #over h2 {
   margin: 0;
   font-size: clamp(30px, 6vw, 64px);
