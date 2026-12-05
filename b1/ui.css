@@ -230,7 +230,7 @@ html, body {
   letter-spacing: .34em;
   text-indent: .34em;
   color: #ffe9ef;
-  text-shadow: 0 0 30px rgba(255, 77, 126, .5);
+  text-shadow: 0 0 30px rgba(255, 77, 126, .5), 0 2px 16px rgba(2, 4, 12, .8);
 }
 
 #paused h2 {
@@ -239,6 +239,7 @@ html, body {
   font-weight: 200;
   letter-spacing: .4em;
   text-indent: .4em;
+  text-shadow: 0 2px 16px rgba(2, 4, 12, .85);
 }
 
 .sub {
