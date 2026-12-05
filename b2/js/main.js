@@ -118,6 +118,8 @@ function togglePause(force) {
   if (state !== 'playing') return;
   paused = force !== undefined ? force : !paused;
   pausedEl.hidden = !paused;
+  // the world holds its breath: dim the HUD with the eclipse scrim (QA04)
+  hudEl.classList.toggle('dimmed', paused);
   if (paused) {
     // a lingering hint must not sit on top of the pause overlay (QA03)
     clearTimeout(hintTimer);
@@ -171,13 +173,15 @@ function handleEvent(e) {
       break;
     case 'crash':
       fx.burst(e.x, e.y, {
-        count: 42, speed: 230, colors: ['#ffcf6e', '#ff7e67', '#ffffff'],
-        ttl: 0.9, size: 11, jitter: 6,
+        count: 56, speed: 260, colors: ['#ffcf6e', '#ff7e67', '#ffffff'],
+        ttl: 1.0, size: 12, jitter: 6,
       });
-      fx.ring(e.x, e.y, '#ff9d5c', 24, 18);
-      fx.shake(13);
-      fx.hitstop(0.06);
-      fx.flash(0.2, '#ffd9a0');
+      // heavier failure moment: double shockwave ring + brighter flash (QA04)
+      fx.ring(e.x, e.y, '#ff9d5c', 34, 26);
+      fx.ring(e.x, e.y, '#fff3d6', 15, 12);
+      fx.shake(15);
+      fx.hitstop(0.07);
+      fx.flash(0.3, '#ffd9a0');
       showHint('crashed · pass beside a planet, not through', 2600);
       audio.crash();
       break;
