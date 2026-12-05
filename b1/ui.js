@@ -36,11 +36,12 @@ export function createUI() {
       }
     },
 
-    showOver(score, best, newBest) {
+    // text only — visibility is handled by setState('over'), which the loop
+    // gates until the text is guaranteed correct
+    setFinal(score, best, newBest) {
       el.final.textContent = newBest
         ? `SCORE ${score} · NEW BEST`
         : `SCORE ${score} · BEST ${best}`;
-      el.over.classList.remove('hidden');
     },
 
     toast(text) {
