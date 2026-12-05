@@ -57,3 +57,9 @@ Next: commit, then playtester QA round 01.
 - Verified: console 0 errors; attract AI ~1400/30s at fps 54-60; title/aim/trail/pause/gameover shots all good;
   phone 390×844 title + mid-drag aim good (gutter, single-line hint, charge ring, graze label). Best persisted.
 - Next: commit, then playtester QA 03, art-director QA 04 (needs ≥4/5).
+
+## 23:00 — QA round 03 (playtester) fix batch
+- QA03 verdict FIX: 0 blockers, 1 major (phone CTA said "click or press space"), 6 minors.
+- Fixed: CTA copy now follows coarse-pointer MQ + max-width:480px MQ + navigator.maxTouchPoints + first touch-type pointerdown (applyCtaCopy in main.js); pause clears any lingering hint; keyboard aim wraps at ±π instead of clamping so arrows reach every direction the mouse can; canvas top-band scrim in attract so orbiting planets never cross the wordmark; portrait world sits at oy=0.52·h so the launcher lives in the thumb zone; graze "+N" label anchored above the ghost-ring top so it cannot collide with the crash ×; mute button blurred after click so no focus ring lingers.
+- Self-test: 390×844 shows "tap to begin", fresh 1920×1080 shows "click or press space", synthetic touch pointerdown flips both strings; paused shot has no hint over PAUSED; 100×ArrowLeft gives aim angle +0.28 with a downward preview (old clamp made that unreachable); activeElement after mute click is BODY; 0 console messages all session.
+- Next: QA round 04, art-director (gate: first impression ≥ 4/5).
