@@ -1,6 +1,9 @@
 # PLAN — "PULSAR" (one-button orbital dive)
 
-Deadline: 23:03 CET today. Now: ~19:35. Last 25% (no new features) starts ~22:10.
+Deadline: 23:03 CET today. Last 25% (no new features) starts ~22:10.
+
+Status (20:10): M0–M3 done. QA round 01 (playtester) passed with all majors fixed. Art-director round running.
+Remaining: art-director fixes → M4 harden → final QA round (both agents) → finish.
 
 ## Concepts considered
 
@@ -28,17 +31,14 @@ Canvas 2D with additive glow sprites: guaranteed 60 fps even on software GL, zer
 
 ## Milestones
 
-- **M0 plan** (19:35–19:50): PLAN.md, JOURNAL.md, git init. *Done when:* files committed.
-- **M1 core slice** (→20:45): attract → play → collect/dodge → lives → game over → restart, all in browser, rough look.
-  *Done when:* I can play a full run with playwright and `__debug` shows score/state; playtester run started.
-- **M2 look & feel** (→21:35): palette (indigo void, amber star, cyan mote, mint sparks, magenta shards), glow sprites,
-  star pulse + shockwaves, tapered comet trail, vignette, typography, HUD styling, resize/DPR. *Done when:* screenshots
-  are poster-worthy; art-director run.
-- **M3 depth & juice** (→22:10): combo multiplier + OVERDRIVE, level escalation, hit-stop + screen shake + flash,
-  Web Audio (pad, chimes, thud, arpeggio, mute toggle), best score in localStorage, reduced-motion support, pause.
-  *Done when:* both QA agents ran, blockers fixed.
-- **M4 harden** (→22:40): phone 390x844 + 1920x1080, touch, keyboard, no console errors/warnings, frame budget,
-  edge cases (spam clicks, resize mid-game, tab hidden). *Done when:* final QA round clean.
+- **M0 plan** — DONE 19:38 (first commit, see `git log`).
+- **M1 core slice** — DONE 19:38 (68df61c). Playtester round 01 run on it.
+- **M2 look & feel** — DONE 19:45 code, verified 20:00. Art-director round 02 running at 20:05.
+- **M3 depth & juice** — DONE 20:05 (c4dd096): combo/OD, levels, hit-stop/shake/flash, Web Audio + mute, best score,
+  reduced motion, pause; plus QA-01 fixes and difficulty tuning (3 shards + rim-recycling drift at level 1).
+- **M4 harden** (target 21:00–22:10): phone 390x844 + 1920x1080, touch, keyboard, no console errors/warnings,
+  frame budget, edge cases (spam clicks, resize mid-game, tab hidden), reduced-motion pass.
+  *Done when:* final QA round clean.
 - **Finish** (→23:00): fix last blockers, re-run QA to confirm, final JOURNAL summary.
 
 ## Cut list (drop in this order if time runs short)
