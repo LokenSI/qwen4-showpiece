@@ -1,34 +1,46 @@
 // input.js — pointer + keyboard, one code path. The first press must feel
-// instant: handlers fire on the same event, no polling.
+// instant: handlers fire on the same event, no polling. Holds are tracked per
+// source, so a stray keyup can't cancel a held mouse button (or vice versa).
 
 export function createInput(handlers) {
   // handlers: { press(), release(), pause(), mute() }
-  let pointerDown = false;
+  const down = new Set();
 
   function isUI(el) {
     return el && el.closest && el.closest('button');
   }
 
+  function addSource(s) {
+    down.add(s);
+    if (down.size === 1) handlers.press();
+  }
+  function delSource(s) {
+    if (down.delete(s) && down.size === 0) handlers.release();
+  }
+  function clearSources() {
+    if (down.size) { down.clear(); handlers.release(); }
+  }
+
   window.addEventListener('pointerdown', (e) => {
     if (isUI(e.target)) return;              // let the mute button be a button
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    pointerDown = true;
-    handlers.press();
+    addSource('p' + e.pointerId);
   }, { passive: true });
 
-  const up = () => {
-    if (!pointerDown) return;
-    pointerDown = false;
-    handlers.release();
-  };
-  window.addEventListener('pointerup', up, { passive: true });
-  window.addEventListener('pointercancel', up, { passive: true });
-  window.addEventListener('blur', up);
+  window.addEventListener('pointerup', (e) => delSource('p' + e.pointerId), { passive: true });
+  window.addEventListener('pointercancel', (e) => delSource('p' + e.pointerId), { passive: true });
+  window.addEventListener('blur', clearSources);
 
+  // no browser context menu mid-game (the mute button keeps its own)
+  window.addEventListener('contextmenu', (e) => {
+    if (!isUI(e.target)) e.preventDefault();
+  });
+
+  const HOLD_KEYS = new Set(['Space', 'Enter', 'KeyW', 'ArrowUp']);
   window.addEventListener('keydown', (e) => {
-    if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyW' || e.code === 'ArrowUp') {
+    if (HOLD_KEYS.has(e.code)) {
       e.preventDefault();                    // no page scroll, no button re-trigger
-      if (!e.repeat) handlers.press();
+      addSource('key');
     } else if (e.code === 'Escape' || e.code === 'KeyP') {
       handlers.pause();
     } else if (e.code === 'KeyM') {
@@ -37,10 +49,8 @@ export function createInput(handlers) {
   });
 
   window.addEventListener('keyup', (e) => {
-    if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyW' || e.code === 'ArrowUp') {
-      handlers.release();
-    }
+    if (HOLD_KEYS.has(e.code)) delSource('key');
   });
 
-  return { isDown: () => pointerDown };
+  return { isDown: () => down.size > 0 };
 }

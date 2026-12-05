@@ -33,11 +33,9 @@ const world = createWorld({
   onOdEnd() {
     audio.odEnd();
   },
-  onGameOver(score, best) {
+  onGameOver(score, best, newBest) {
     audio.gameOver();
-    setTimeout(() => {
-      if (world.mode === 'over') ui.showOver(score, best, score >= best && score > 0);
-    }, 700);
+    ui.setFinal(score, best, newBest);   // set the text NOW, before the overlay is ever shown
   },
 });
 world.reduced = mqReduce.matches;
@@ -84,6 +82,7 @@ function release() {
 }
 
 function setPaused(p) {
+  if (p && world.mode === 'over') return;   // the death beat must never be paused away
   if (S.mode !== 'playing' && !S.paused) return;
   S.paused = p;
   ui.setState(p ? 'paused' : 'playing');
@@ -132,7 +131,7 @@ let acc = 0;
 let last = performance.now();
 let fpsEMA = 60, frameEMA = 8;
 
-function frame(now) {
+function frameBody(now) {
   let dt = (now - last) / 1000;
   last = now;
   if (dt > 0.1) dt = 0.1;              // background tab must not explode the sim
@@ -149,7 +148,9 @@ function frame(now) {
       while (acc >= STEP && guard < 20) { world.update(STEP); acc -= STEP; guard++; }
       if (guard >= 20) acc = 0;
     }
-    if (world.mode === 'over' && S.mode !== 'over') {
+    // let the death beat play out (burst + shake) before revealing the result
+    // screen, so the score line is never shown stale or blank
+    if (world.mode === 'over' && world.overT > 0.6 && S.mode !== 'over') {
       setMode('over');
       S.overLock = 0;
     }
@@ -168,7 +169,15 @@ function frame(now) {
     fps: Math.round(fpsEMA), frameMs: +frameEMA.toFixed(2),
     hold: world.hold, ghost: world.ghost,
   };
+}
 
+// error boundary: one thrown frame must never kill the loop for good
+function frame(now) {
+  try {
+    frameBody(now);
+  } catch (err) {
+    if (!frame.failed) { frame.failed = true; console.error('PULSAR frame error:', err); }
+  }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

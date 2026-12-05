@@ -16,6 +16,14 @@ function glowSprite(core, mid, size = 128) {
   gr.addColorStop(1, 'rgba(0,0,0,0)');
   g.fillStyle = gr;
   g.fillRect(0, 0, size, size);
+  // dither the alpha channel: 8-bit gradients band badly under additive
+  // blending (visible contour rings around the star). ±1 noise breaks them up.
+  const im = g.getImageData(0, 0, size, size);
+  const d = im.data;
+  for (let i = 3; i < d.length; i += 4) {
+    if (d[i] > 0) d[i] = clamp(d[i] + ((Math.random() * 3) | 0) - 1, 0, 255);
+  }
+  g.putImageData(im, 0, 0);
   return c;
 }
 
@@ -59,9 +67,9 @@ export function createRenderer(canvas) {
     g.fillRect(0, 0, spaceSize, spaceSize);
     // nebula blobs
     const blobs = [
-      { x: 0.28, y: 0.3, r: 0.5, c: 'rgba(64,42,140,0.10)' },
-      { x: 0.74, y: 0.62, r: 0.55, c: 'rgba(20,84,110,0.09)' },
-      { x: 0.55, y: 0.16, r: 0.4, c: 'rgba(120,40,110,0.06)' },
+      { x: 0.28, y: 0.3, r: 0.5, c: 'rgba(64,42,140,0.13)' },
+      { x: 0.74, y: 0.62, r: 0.55, c: 'rgba(20,84,110,0.12)' },
+      { x: 0.55, y: 0.16, r: 0.4, c: 'rgba(120,40,110,0.08)' },
     ];
     for (const b of blobs) {
       const gr = g.createRadialGradient(b.x * spaceSize, b.y * spaceSize, 0, b.x * spaceSize, b.y * spaceSize, b.r * spaceSize);
@@ -90,7 +98,7 @@ export function createRenderer(canvas) {
       vign.width / 2, vign.height / 2, Math.hypot(vign.width, vign.height) * 0.62
     );
     gr.addColorStop(0, 'rgba(2,3,10,0)');
-    gr.addColorStop(1, 'rgba(2,3,10,0.55)');
+    gr.addColorStop(1, 'rgba(2,3,10,0.62)');
     g.fillStyle = gr;
     g.fillRect(0, 0, vign.width, vign.height);
   }
@@ -104,7 +112,7 @@ export function createRenderer(canvas) {
       canvas.style.height = h + 'px';
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       cx = w / 2; cy = h / 2;
-      arenaR = Math.min(w, h) * 0.45;
+      arenaR = h > w ? w * 0.47 : Math.min(w, h) * 0.45;   // portrait phones: use the width
       buildSpace();
       buildVignette();
     },
@@ -123,17 +131,24 @@ export function createRenderer(canvas) {
 
   function drawStar(W) {
     const pulse = W.reduced ? 0.5 : 0.5 + 0.5 * Math.sin((W.t / W.beatPeriod) * TAU - Math.PI / 2);
-    const coreR = arenaR * 0.085 * (1 + 0.06 * pulse);
-    const corona = arenaR * (0.52 + 0.06 * pulse) * (W.od > 0 ? 1.15 : 1);
+    const coreR = arenaR * 0.1 * (1 + 0.07 * pulse);
+    const corona = arenaR * (0.5 + 0.06 * pulse) * (W.od > 0 ? 1.15 : 1);
     ctx.globalCompositeOperation = 'lighter';
-    drawSprite(W.od > 0 ? SPRITES.gold : SPRITES.amber, cx, cy, corona * 2, 0.75 + 0.2 * pulse);
-    drawSprite(SPRITES.white, cx, cy, coreR * 3.2, 0.9);
+    // wide, faint halo first, then a tighter denser corona so the star reads
+    // as a bright body rather than a diffuse smudge
+    drawSprite(W.od > 0 ? SPRITES.gold : SPRITES.amber, cx, cy, corona * 2, 0.4 + 0.14 * pulse);
+    drawSprite(W.od > 0 ? SPRITES.gold : SPRITES.amber, cx, cy, corona * 1.05, 0.5 + 0.2 * pulse);
+    drawSprite(SPRITES.white, cx, cy, coreR * 3.4, 0.95);
     ctx.globalCompositeOperation = 'source-over';
+    // beat halo: a thin warm ring breathing with the pulse
+    ctx.strokeStyle = `rgba(255,206,150,${(0.08 + 0.1 * pulse).toFixed(3)})`;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(cx, cy, coreR * (2.1 + 0.25 * pulse), 0, TAU); ctx.stroke();
     // solid core with soft edge
     const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, coreR);
-    g.addColorStop(0, '#fffdf4');
-    g.addColorStop(0.7, W.od > 0 ? '#ffe9b0' : '#ffe9c4');
-    g.addColorStop(1, 'rgba(255,190,110,0)');
+    g.addColorStop(0, '#fffef8');
+    g.addColorStop(0.62, W.od > 0 ? '#ffedb8' : '#fff0d2');
+    g.addColorStop(1, 'rgba(255,180,100,0)');
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.arc(cx, cy, coreR, 0, TAU); ctx.fill();
   }
@@ -212,7 +227,7 @@ export function createRenderer(canvas) {
     for (let i = 0; i < n; i++) {
       const p = W.trail[i];
       const k = i / (n - 1);              // 0 = oldest, 1 = newest
-      const a = Math.pow(k, 1.7) * 0.5;
+      const a = Math.pow(k, 1.7) * 0.5 * W.trailFade;   // fades out after death
       if (a < 0.01) continue;
       const sz = arenaR * (0.012 + 0.05 * Math.pow(k, 1.4));
       drawSprite(head, X(p.x), Y(p.y), sz * 2.2, a);
@@ -232,7 +247,7 @@ export function createRenderer(canvas) {
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = alpha;
     ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.arc(x, y, Math.max(2.4, arenaR * 0.021), 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, Math.max(3.1, arenaR * 0.023), 0, TAU); ctx.fill();
     ctx.globalAlpha = 1;
   }
 
@@ -257,12 +272,21 @@ export function createRenderer(canvas) {
     ctx.globalCompositeOperation = 'source-over';
   }
 
-  function drawBoundary() {
-    ctx.strokeStyle = 'rgba(140,170,230,0.05)';
-    ctx.lineWidth = 1;
+  function drawBoundary(W) {
+    // outer playfield limit
+    ctx.strokeStyle = W.od > 0 ? 'rgba(255,201,77,0.12)' : 'rgba(140,170,230,0.09)';
+    ctx.lineWidth = W.od > 0 ? 1.5 : 1;
     ctx.beginPath();
     ctx.arc(cx, cy, CFG.R_OUT * arenaR + 8, 0, TAU);
     ctx.stroke();
+    // inner limit: additive so it reads even inside the corona glow
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = W.od > 0 ? 'rgba(255,201,77,0.10)' : 'rgba(255,190,130,0.09)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(cx, cy, CFG.R_IN * arenaR, 0, TAU);
+    ctx.stroke();
+    ctx.globalCompositeOperation = 'source-over';
   }
 
   // ---------- frame ----------
@@ -288,7 +312,7 @@ export function createRenderer(canvas) {
     ctx.save();
     ctx.translate(sx, sy);
     drawDust(W);
-    drawBoundary();
+    drawBoundary(W);
     drawRings(W);
     drawStar(W);
     drawTrail(W);

@@ -28,7 +28,7 @@ export const CFG = {
   SPARKS_BASE: 3,
   SPARKS_MAX: 7,
   SPARK_LIFE: [9, 14], // seconds before an un-collected spark fades (breaks the chain)
-  SHARDS_BASE: 4,
+  SHARDS_BASE: 3,
   SHARDS_MAX: 15,
   LEVEL_SPARKS: 12,    // sparks collected per level
   COMBO_OD: 15,        // combo that triggers OVERDRIVE
@@ -71,6 +71,7 @@ export function createWorld(hooks = {}) {
     hitstop: 0, shake: 0, flash: 0,
     beatT: 0, beatPeriod: CFG.BEAT[1],
     trailT: 0, spawnT: 0, aiT: 0, overT: 0,
+    trailFade: 1,             // 1 -> 0 after death so the ribbon fades off-screen
     budget: 1,                  // particle budget 0..1 (performance scaling)
     reduced: false,             // prefers-reduced-motion
   };
@@ -112,6 +113,7 @@ export function createWorld(hooks = {}) {
     W.shards.push({
       a, baseRn: rand(0.24, 0.92), rn: 0,
       om: (Math.random() < 0.5 ? -1 : 1) * rand(0.22, 0.75),
+      drift: rand(0.015, 0.035),   // slow outward crawl: no radius stays safe forever
       size: rand(0.034, 0.055),
       spin: rand(0, TAU), spinV: rand(-2.2, 2.2),
       bAmp: rand(0, 0.028), bW: rand(0.3, 0.8), bPh: rand(0, TAU),
@@ -131,7 +133,7 @@ export function createWorld(hooks = {}) {
     W.mode = playing ? 'playing' : 'attract';
     W.t = 0;
     W.pa = -Math.PI / 2; W.prn = 0.55; W.pvr = 0; W.hold = false;
-    W.invuln = playing ? 1.0 : 0;
+    W.invuln = playing ? 1.4 : 0;     // a little more room to learn the orbit
     W.ghost = !playing;
     W.score = 0; W.combo = 0; W.mult = 1; W.lives = CFG.LIVES; W.level = 1;
     W.od = 0; W.collected = 0;
@@ -139,6 +141,7 @@ export function createWorld(hooks = {}) {
     W.rings.length = 0; W.trail.length = 0;
     W.hitstop = 0; W.shake = 0; W.flash = 0;
     W.beatT = 0; W.trailT = 0; W.spawnT = 0; W.aiT = 0; W.overT = 0;
+    W.trailFade = 1;
     W.beatPeriod = CFG.BEAT[1];
     for (let i = 0; i < CFG.SHARDS_BASE; i++) spawnShard();
     maintainSparks();
@@ -230,8 +233,9 @@ export function createWorld(hooks = {}) {
     burst(W.px, W.py, 18, 0.35, 'white', [0.4, 0.9]);
     ring(W.prn, 0.7, W.prn + 0.5, 'cyan', 3, 0.9);
     W.shake = W.reduced ? 0.3 : 1.2;
+    const newBest = W.score > W.best && W.score > 0;   // capture BEFORE best is updated
     if (W.score > W.best) { W.best = W.score; saveBest(W.best); }
-    hooks.onGameOver?.(W.score, W.best);
+    hooks.onGameOver?.(W.score, W.best, newBest);
   }
 
   // ---------- per-step updates ----------
@@ -287,6 +291,13 @@ export function createWorld(hooks = {}) {
   function updateShards(dt) {
     for (const h of W.shards) {
       h.a += h.om * dt;
+      h.baseRn += h.drift * dt;                 // crawl outward through every orbit
+      if (h.baseRn > 0.95) {                    // recycle at the rim, never on top of the player
+        h.baseRn = rand(0.2, 0.45);
+        h.a = rand(0, TAU);
+        if (Math.abs(norm(h.a - W.pa)) < 1.3) h.a = norm(h.a + 2.2);
+        h.drift = rand(0.015, 0.035);
+      }
       h.rn = h.baseRn + Math.sin(W.t * h.bW + h.bPh) * h.bAmp;
       h.spin += h.spinV * dt;
     }
@@ -375,6 +386,7 @@ export function createWorld(hooks = {}) {
     if (W.mode === 'over') {
       // the void keeps breathing behind the result screen
       W.overT += dt;
+      W.trailFade = Math.max(0, W.trailFade - dt * 0.9);   // ribbon fades out, never freezes
       updateShards(dt); updateParticles(dt); updateRings(dt);
       W.shake *= Math.exp(-5 * dt);
       W.flash *= Math.exp(-3 * dt);
