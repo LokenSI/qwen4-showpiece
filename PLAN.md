@@ -3,7 +3,7 @@
 Deadline: 23:03 CET today. Last 25% (no new features) starts ~22:10.
 
 Status (21:35): M0–M4 done. QA gate met: playtester 03 (0 blockers), art-director 04 + 05 + 06 (first impression 4/5).
-Art-director 06 top-3 + first-impression note fixed and verified (JOURNAL 21:35). Remaining: confirming
+Art-director 06 top-3 + first-impression note fixed and verified (JOURNAL 21:28). Remaining: confirming
 art-director round 07 → final JOURNAL summary.
 
 ## Concepts considered

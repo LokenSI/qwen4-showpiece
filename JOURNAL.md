@@ -151,7 +151,7 @@ Next: commit, then art-director (first impression gate ≥4/5).
 - Console 0 errors / 0 warnings and fps 60 across every shot this round. Next: art-director round 06
   confirming run, then the final JOURNAL summary.
 
-## 21:35 — Round-06 fix round (art-director 06 top-3 + first-impression note)
+## 21:28 — Round-06 fix round (art-director 06 top-3 + first-impression note)
 - Art-director 06 verdict FIX, first impression 4/5, Finish held at 3 by the ripple class on the play screen.
 - Top-3 #1 (tan tree-rings: soft beat ripple stacking on the corona, 4 of 8 play frames): all three of the
   report's suggested remedies applied together. (a) The soft band is now invisible inside the corona plateau:
