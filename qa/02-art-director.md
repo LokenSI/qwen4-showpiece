@@ -1,0 +1,21 @@
+# Art direction 02 – M3 (look & feel + depth/juice in)
+
+## Scores (1-5, 5 = would stop me scrolling and make me share it)
+- First impression (first 3 seconds, no input): 4 – The thin wide-tracked PULSAR wordmark over a live ghost comet that loops through the letters is genuinely scroll-stopping, and the OVERDRIVE gold variant (ghost hits combo 15 on the title screen) is the best frame of the piece. Held at 4 because the compositional centre — the namesake star — is the muddiest thing on screen in those same 3 s (a brown-olive disc), and three thin vector circles cut across the frame.
+- Cohesion: 4 – One discipline holds: indigo void, cyan = player, mint = collect, magenta = danger, amber/gold = star and OVERDRIVE, thin letterspaced caps in every UI string. The single lighting lie is the star: every other body is additive light, but under the overlay scrim it reads as dirt, not a sun.
+- Motion: 4 – Attract ghost orbits and weaves through the wordmark; the tapered beaded trail, slow bg rotation and breathing corona keep the frame alive; 60 fps, dives arc smoothly in a 90-frame contact sheet. The one non-physical beat is the hit: a flat full-frame tint instead of light with mass.
+- Feel: 4 – Feedback lands on everything: mint collect spray, score/mult pops, white dive flare in the corona, hitstop + shake + flash on hits. The two loudest moments are the least art-directed — the burst is soft bokeh at small sizes and the hit flash is a uniform pink film over every pixel including the HUD.
+- Finish: 4 – No default widgets anywhere, custom mute button, safe-area-aware HUD, reduced-motion path, clean console, phone layout collision-free, pause/over states composed. Two blemishes: the concentric 1 px rings read as debug wireframe, and on a phone the attract text stack sits on the star smudge ("click · tap · space" is marginal there).
+- Originality: 4 – Not a template: self-playing attract ghost, one-button orbital mechanic, star-as-logo, OD palette flip. The glowing-dots-on-black family is crowded; the ghost and the wordmark are what make this theirs.
+
+## Top 3 changes with the most impact, in order
+1. Let the star burn under every overlay. The .overlay radial scrim (rgba(3,4,12,.55) at centre) dims exactly the element the title is about: compare 02-phone-play.png (star incandescent, no overlay) with 02-phone-attract.png and 02-cold-open-t3s.png (same star, brown smudge, sub-line on top of it). Drop the global scrim and give the type its own tight dark plate/blur backdrop behind the text column only, so the corona stays white around the wordmark. This one change fixes the first 3 seconds, the death screen and phone legibility at once.
+2. Kill the vector-circle look. Beat halo, inner bound and outer bound are three perfect thin circles over soft glow — they read as drawn UI, see them in every attract/paused/phone shot. Remove the inner and outer boundary rings (the playfield is already legible from shard drift and the trail rim) or break whatever survives into faint dashed arc segments / a dust band; at most one ring, and it should breathe like light, not like a compass.
+3. Re-author the hit as impact, not a film. 02-sheet-juice-c.png t=18.33–18.63: a uniform magenta wash covers the whole frame, corners and HUD alike, for ~0.3 s. Replace with a radial shock from the player's position — one fast expanding ring plus a localised glow, and at most a short red vignette pulse at ~40% of the current flash alpha — so the frame keeps its palette and the hit feels like it happened somewhere.
+
+## Things to protect (what already works and must not be lost)
+- The attract ghost's comet weaving through the wordmark, and its gold OVERDRIVE variant — the title screen must never sit still.
+- The tapered beaded trail and its fade-out on death; the white dive flare inside the corona.
+- The palette discipline above and the thin letterspaced type voice; HUD, toasts, mute button all belong to the same system.
+- The incandescent play-state star (02-phone-play.png) — that is the reference look every other state must be tuned toward.
+- Safe-area insets, reduced-motion handling, and the clean console.

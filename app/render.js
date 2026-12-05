@@ -50,6 +50,7 @@ export function createRenderer(canvas) {
   let space = null;          // pre-rendered background (square, covers diagonal)
   let spaceSize = 0;
   let vign = null;           // pre-rendered vignette
+  let vignRed = null;        // pre-rendered red edge pulse (hit feedback only)
   let bgAngle = 0;
 
   function buildSpace() {
@@ -101,6 +102,18 @@ export function createRenderer(canvas) {
     gr.addColorStop(1, 'rgba(2,3,10,0.62)');
     g.fillStyle = gr;
     g.fillRect(0, 0, vign.width, vign.height);
+    // red edge pulse, same geometry: drawn only on hits, never a full-frame film
+    vignRed = document.createElement('canvas');
+    vignRed.width = vign.width; vignRed.height = vign.height;
+    const g2 = vignRed.getContext('2d');
+    const gr2 = g2.createRadialGradient(
+      vign.width / 2, vign.height / 2, Math.min(vign.width, vign.height) * 0.34,
+      vign.width / 2, vign.height / 2, Math.hypot(vign.width, vign.height) * 0.62
+    );
+    gr2.addColorStop(0, 'rgba(255,45,85,0)');
+    gr2.addColorStop(1, 'rgba(255,45,85,0.55)');
+    g2.fillStyle = gr2;
+    g2.fillRect(0, 0, vignRed.width, vignRed.height);
   }
 
   const R = {
@@ -139,6 +152,12 @@ export function createRenderer(canvas) {
     drawSprite(W.od > 0 ? SPRITES.gold : SPRITES.amber, cx, cy, corona * 2, 0.4 + 0.14 * pulse);
     drawSprite(W.od > 0 ? SPRITES.gold : SPRITES.amber, cx, cy, corona * 1.05, 0.5 + 0.2 * pulse);
     drawSprite(SPRITES.white, cx, cy, coreR * 3.4, 0.95);
+    if (W.mode !== 'playing') {
+      // overlays sit over the star: push the corona hotter so it still reads
+      // incandescent through the UI's dark plate (art direction, round 02)
+      drawSprite(SPRITES.white, cx, cy, coreR * 4.2, 0.4);
+      drawSprite(W.od > 0 ? SPRITES.gold : SPRITES.amber, cx, cy, corona * 1.5, 0.3);
+    }
     ctx.globalCompositeOperation = 'source-over';
     // beat halo: a thin warm ring breathing with the pulse
     ctx.strokeStyle = `rgba(255,206,150,${(0.08 + 0.1 * pulse).toFixed(3)})`;
@@ -273,19 +292,25 @@ export function createRenderer(canvas) {
   }
 
   function drawBoundary(W) {
-    // outer playfield limit
-    ctx.strokeStyle = W.od > 0 ? 'rgba(255,201,77,0.12)' : 'rgba(140,170,230,0.09)';
-    ctx.lineWidth = W.od > 0 ? 1.5 : 1;
-    ctx.beginPath();
-    ctx.arc(cx, cy, CFG.R_OUT * arenaR + 8, 0, TAU);
-    ctx.stroke();
-    // inner limit: additive so it reads even inside the corona glow
+    // outer limit as a dust band of short arcs, not a compass circle: it reads
+    // as light at the edge of the playfield and breathes with the star beat.
+    // The inner limit ring is gone — the corona itself marks the dive zone.
+    const pulse = W.reduced ? 0.5
+      : 0.5 + 0.5 * Math.sin((W.t / W.beatPeriod) * TAU - Math.PI / 2);
+    const rot = W.reduced ? 0 : W.t * 0.05;
+    const r = CFG.R_OUT * arenaR + 8;
+    const seg = 12, gap = 0.34, step = TAU / seg;
     ctx.globalCompositeOperation = 'lighter';
-    ctx.strokeStyle = W.od > 0 ? 'rgba(255,201,77,0.10)' : 'rgba(255,190,130,0.09)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.arc(cx, cy, CFG.R_IN * arenaR, 0, TAU);
-    ctx.stroke();
+    ctx.strokeStyle = W.od > 0
+      ? `rgba(255,201,77,${(0.05 + 0.04 * pulse).toFixed(3)})`
+      : `rgba(140,170,230,${(0.045 + 0.035 * pulse).toFixed(3)})`;
+    ctx.lineWidth = 1.2;
+    for (let i = 0; i < seg; i++) {
+      const a0 = rot + i * step;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, a0, a0 + step - gap);
+      ctx.stroke();
+    }
     ctx.globalCompositeOperation = 'source-over';
   }
 
@@ -322,10 +347,20 @@ export function createRenderer(canvas) {
     drawParticles(W);
     ctx.restore();
 
-    // hit flash
+    // hit: impact at the player, not a film over the frame — localised glow,
+    // one fast shock ring from the hit point, red vignette pulse at the edges
     if (W.flash > 0.01) {
-      ctx.fillStyle = `rgba(255,60,95,${(W.flash * 0.24).toFixed(3)})`;
-      ctx.fillRect(0, 0, cssW, cssH);
+      const px = X(W.px), py = Y(W.py);
+      const k = W.reduced ? 0.4 : 1 - W.flash;   // 0 at the hit, grows as it decays
+      ctx.globalCompositeOperation = 'lighter';
+      drawSprite(SPRITES.danger, px, py, arenaR * (0.45 + 0.85 * k), W.flash * 0.5);
+      ctx.strokeStyle = `rgba(255,77,126,${(W.flash * 0.55).toFixed(3)})`;
+      ctx.lineWidth = 1.5 + 3.5 * (1 - k);
+      ctx.beginPath(); ctx.arc(px, py, arenaR * (0.06 + 0.62 * k), 0, TAU); ctx.stroke();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = W.flash * 0.17;          // edges only: ~40% of the old full-frame alpha
+      ctx.drawImage(vignRed, 0, 0, cssW, cssH);
+      ctx.globalAlpha = 1;
     }
     // vignette
     ctx.drawImage(vign, 0, 0, cssW, cssH);

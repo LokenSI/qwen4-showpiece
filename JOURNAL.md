@@ -39,3 +39,24 @@ Deferred to M3 tuning: level-1 harshness, idle-safe radius.
   glow sprite at creation (one-time cost). Screenshot confirms smooth corona.
 - node --check clean; console 0/0 after reload. Attract shot: qa/shots/03-dither-check.png.
 Next: commit, then art-director (first impression gate ≥4/5).
+
+## 20:15 — QA round 02 (art-director) + top-3 polish round
+- Art-director round 02 (qa/02-art-director.md): every category 4/5, first impression 4/5 → gate MET (≥4).
+  No blockers. Top 3: (1) star is mud under the overlay scrim, (2) three thin vector circles read as debug UI,
+  (3) hit is a full-frame pink film, not an impact. Protect-list: ghost comet, beaded trail, dive flare,
+  palette/type voice, incandescent play-state star, safe areas, reduced motion, clean console.
+- Polish round (not new features, so allowed post-freeze): dropped the global .overlay scrim for a tight
+  two-layer .plate bed behind the text column only (bed centre below the wordmark so the star core stays
+  un-veiled between the letters); deleted inner+outer boundary rings, outer limit is now a 12-segment
+  breathing dust band, the star's beat halo is the single surviving breathing ring; hit re-authored as
+  localised impact at the player (danger glow + one expanding shock ring + red edge vignette at
+  flash*0.17 ≈ 40% of the old full-frame alpha); star corona boosted in non-playing modes so it reads
+  incandescent under overlays; dark text-shadow layer added to h1/h2 (carried in both breathe keyframes —
+  a keyframe text-shadow replaces the whole list).
+- One iteration: first plate version centred on the star re-created the brown-smudge locally
+  (qa/shots/04-plate-attract.png, rejected); fixed by the two-layer bed + hotter corona.
+- Verified in browser: attract desktop + phone, frozen hit flash, forced death → over screen.
+  qa/shots/04-plate-attract3.png, 04-phone-attract2.png, 04-hit.png, 04-over.png. Console 0/0.
+- Note: the thin cyan circle in 04-hit.png is the startGame ignition ring (main.js:58) frozen by my
+  hitstop debug trick; in play it expands and fades in ~1 s. Not a bug.
+- Next: commit, M4 harden (phone/1920/touch/keyboard/resize/spam/tab-hidden/reduced-motion), final QA round.
