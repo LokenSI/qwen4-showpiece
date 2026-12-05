@@ -260,3 +260,15 @@ Next: commit, then playtester QA round 01.
   polish only, driven by the art-director's top three and by my own self-test shots.
 - Every minor across ten rounds was fixed or rejected with a reason recorded above; zero console messages in every
   self-test run of the final build. Finished at 00:36 CET against a 01:47:34 CET deadline.
+
+## 00:50 — Post-summary hardening: round 11 (playtester, confirmation) SHIP; one minor fixed
+- The shipped build changed after round 10 (QA10 polish, hint-leak fix), so one confirmation playtest ran on it.
+  Report qa/11-playtester.md: SHIP, 0 blockers, 0 majors. Attract held aim + muted popups seen by fresh eyes;
+  mouse and keyboard runs both score and retry; opening hint confirmed "drag to aim · release to fly" from the DOM;
+  pause/mute/phone/tablet/wide ok; 32 s idle intact; 61 fps; console 0/0 across two loads.
+- Minor 1 FIXED: the sun's corona sat behind the game-over "SCORE" label. `.scorelabel` now carries the same local
+  text-shadow as `.tag`/`.cta` — legible on the bloom without a new scrim layer over the aftermath (16-gameover.png).
+- Minor 2: observation only (mid-run death hints are by design); no action.
+- Self-smoke of the same build before the round (/tmp/qa13.sh): full loop start → 3 probes → gameover → retry →
+  pause/resume → mute/unmute → mid-run resize, console 0/0 (15-gameover.png, 15-retry.png).
+- Next: final art-director pass on the shipped build, then close.

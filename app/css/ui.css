@@ -139,6 +139,10 @@ html, body {
   text-indent: 0.34em;
   text-transform: uppercase;
   color: #9fb0e8;
+  /* QA11 minor 1: the game-over panel can sit on the sun's bloom; the same
+     local shadow the other small-caps lines carry keeps the label legible
+     there without adding a scrim layer over the aftermath. */
+  text-shadow: 0 0 7px rgba(7, 10, 26, 0.95), 0 1px 12px rgba(7, 10, 26, 0.9);
 }
 
 .finalscore {
