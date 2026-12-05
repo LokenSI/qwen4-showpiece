@@ -82,3 +82,15 @@ Next: commit, then playtester QA round 01.
   thumb zone, hint wrapped); 1280×720 title CTA clear of the bloom and a live run surviving the resize. Console 0
   messages all session.
 - Next: M4 hardening self-tests (reduced motion, resize storm, perf, console), commit, then final QA round 05.
+
+## 23:09 — M4 hardening self-tests: all pass
+- Reduced motion (`set-reduced-motion reduce`): run fully playable under it (scored 300 on one probe), `__debug.reduced`
+  true, no flash/shake residue in the play frame, console 0 messages; preference restored to no-preference after.
+- Keyboard: 3×ArrowLeft → aim angle −1.15 (wraps, does not clamp), ArrowUp → power 0.81, Space fires (probe flying,
+  281 u/s under gravity). Pointer and keyboard paths both confirmed live.
+- Resize storm mid-run: 390×844 → 1920×1080 → 1280×720 → 844×390 → 1000×1000 → 1920×1080 with no reload. State stayed
+  `playing`, no NaN coords, aim preserved across the storm, fps 53 right after and 50 settled, frameMs 0.3.
+- Console: 0 errors / 0 warnings across every test session. Perf: 50–61 fps headless SwiftShader; 0.3 ms frame CPU work
+  leaves the whole 16.6 ms budget to the GPU, so integrated-graphics 60 fps is plausible by construction.
+- No code changes needed from these tests; M4 gate met on self-tests.
+- Next: final QA round 05 — playtester then art-director, foreground, one at a time.
