@@ -253,6 +253,12 @@ html, body {
 @media (max-width: 480px) and (orientation: portrait) {
   #title .plate, #paused .plate { height: 76vh; }
   #over .plate { height: 68vh; }
+  /* lift the bottom type band out of the corona-to-subtitle void (art direction
+     08, minor #1 — ~190px of near-empty navy on the attract poster): the
+     auto-margin band rides ~76px up under the star while the wordmark keeps its
+     place, so all three portrait posters share one rhythm. Must FOLLOW the base
+     plate rule — same specificity, later wins. */
+  #title .plate, #paused .plate { padding-bottom: clamp(48px, 9vh, 96px); }
 }
 
 #over h2 {
@@ -354,7 +360,9 @@ body[data-state="over"] #topright { opacity: 0; }
 #mute .slash { opacity: 0; transition: opacity .2s ease; }
 #mute.muted { color: #5a678a; }
 #mute.muted .wave { opacity: .25; }
-#mute.muted .slash { opacity: 1; stroke: var(--danger); }
+/* cyan-white slash, not the danger family (art direction 08, minor #3): the
+   shard/magenta family belongs to threats, not to a calm control */
+#mute.muted .slash { opacity: 1; stroke: #cfe8ff; }
 
 /* ---------- animations ---------- */
 

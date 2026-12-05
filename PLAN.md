@@ -2,9 +2,9 @@
 
 Deadline: 23:03 CET today. Last 25% (no new features) starts ~22:10.
 
-Status (22:00): M0–M4 done. QA gate met: playtester 03 (0 blockers), art-director 07 (PASS, first impression 4/5).
-Round-07 top-3 (breath rim, attract pulse amplitude, phone poster islands) fixed and verified (JOURNAL 22:00).
-Remaining: confirming art-director round 08 (launched 21:58) → fix-or-reject → final JOURNAL summary.
+Status (22:12): M0–M4 done. QA gate cleared with margin: playtester 03 (0 blockers), art-director 08 (PASS,
+first impression 5/5). Round-08 minors #1 and #3 fixed + verified (phone band lift, cyan-white mute slash);
+minor #2 rejected with reason (JOURNAL 22:12). Remaining: confirming art-director round 09 → final JOURNAL summary.
 
 ## Concepts considered
 
@@ -46,8 +46,9 @@ Canvas 2D with additive glow sprites: guaranteed 60 fps even on software GL, zer
 - **Polish round 2** — DONE 21:18: art-director 05 top-3 + OD note — level-up ring gated to playing, hero
   overlays re-composed as un-veiled posters at every viewport (desktop + phone, #title and #over), soft beat
   ripple skipped in OD. Round-05 watch item (sparse trail at high rim speed) carried, not a regression.
-- **Finish** (→23:00): art-director 07 confirming pass (PASS, gate met) + its top-3 fixed + verified (22:00);
-  confirming art-director round 08 running; fix-or-reject its findings; final JOURNAL summary.
+- **Finish** (→23:00): art-director 07 + 08 confirming passes (gate cleared, first impression 5/5); round-08
+  minors #1/#3 fixed + verified (22:12), #2 rejected with reason; confirming art-director round 09 running;
+  final JOURNAL summary.
 
 ## Cut list (drop in this order if time runs short)
 1. Pause overlay (Esc) — keep Esc = mute only if needed.

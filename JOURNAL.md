@@ -205,3 +205,29 @@ Next: commit, then art-director (first impression gate ≥4/5).
   Recorded as a known limitation in the final summary.
 - Desktop regression (1280×720 over + attract) and console 0 errors / 0 warnings after reload: clean.
 - Next: confirming art-director round 08 launched 21:58; fix-or-reject its findings, then the final summary.
+
+## 22:12 — QA round 08 (art-director, confirming): PASS, first impression 5/5 — gate cleared with margin
+- Verdict PASS, 0 blockers, 0 majors. Scores: first impression 5, cohesion 5, motion 5, feel 4, finish 4,
+  originality 5. All three round-07 fixes confirmed: breath = diffuse cyan-white wash in 4 gated captures (no rim,
+  no moat, no stacking); attract pulse objectively measured (200 samples / 20 s at the star: clean ~2.0 s sine,
+  luminance 179–292, ±25 % swing); phone posters composed except the weakest remaining seam. Protect list
+  re-verified intact: 200-sample ring log 0 soft / 0 gold outside a real run, gold OD one family with breath muted,
+  HUD hidden on over, reduced-motion static pulse at 60 fps, resize mid-play clean, console 0/0 after reload AND
+  after a full attract→play→pause→over→restart cycle.
+- Minor #1 (~190 px navy seam between corona and subtitle on the phone attract poster): fixed as the report
+  suggested — lift the type band. Portrait plate block gains `#title .plate, #paused .plate { padding-bottom:
+  clamp(48px, 9vh, 96px) }`, placed after the base plate rule (same specificity, later wins). The auto-margin band
+  rides ~76 px up under the star while the wordmark keeps its 10vh nudge, so no corona clearance is lost. Verified
+  390×844: attract seam ≈190 px → ≈90 px (shots/13a), paused band rides with it (13c), all three portrait posters
+  on one rhythm; desktop unchanged (13d); console 0/0.
+- Minor #3 (magenta muted-slash on a calm control): fixed — `#mute.muted .slash` stroke var(--danger) → #cfe8ff
+  (cyan-white, the breath family); the magenta/danger family stays with threats. Verified muted on phone (13b) and
+  on the paused poster (13c). Reload returns the default unmuted state.
+- Minor #2 (transient sprites hug the hero star on posters): rejected, recorded as a known limitation — same call
+  as the round-07 residual. Re-authoring attract spawn geometry inside the freeze window is risk without rehearsal;
+  the sprites drift behind DOM type and the plate bed keeps the type legible. The report frames it as "if ever
+  revisited", and it is not a blocker or major.
+- Nits taken as-is: breath near-invisible on some desktop frames — that is the safe side of the round-07 complaint
+  and re-raising alpha risks the rim read returning; the roundest-element nit (max-radius breath ring) accepted as
+  edge light.
+- Next: confirming art-director round 09 on the two CSS fixes, then the final JOURNAL summary.
