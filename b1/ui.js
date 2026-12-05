@@ -11,7 +11,7 @@ export function createUI() {
     title: $('title'), over: $('over'), paused: $('paused'),
     final: $('finalscore'), mute: $('mute'),
   };
-  let lastScore = -1, lastMult = -1, lastLives = -1, toastT = 0, hintT = 0;
+  let lastScore = -1, lastMult = -1, lastLives = -1, toastT = 0, hintT = 0, comboLostT = 0;
   let lastState = '';
 
   function pop(node) {
@@ -56,6 +56,15 @@ export function createUI() {
     setMuted(m) {
       el.mute.classList.toggle('muted', m);
       el.mute.setAttribute('aria-label', m ? 'Unmute sound' : 'Mute sound');
+    },
+
+    // a spark expired and the chain broke: flash the multiplier so the loss reads
+    comboLost() {
+      el.mult.classList.remove('lost');
+      void el.mult.offsetWidth;           // restart the CSS animation
+      el.mult.classList.add('lost');
+      clearTimeout(comboLostT);
+      comboLostT = setTimeout(() => el.mult.classList.remove('lost'), 700);
     },
 
     sync(W, dt) {

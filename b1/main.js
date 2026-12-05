@@ -19,6 +19,7 @@ const world = createWorld({
   },
   onComboLost() {
     audio.comboLost();
+    ui.comboLost();          // visual: flash the multiplier so the lost chain reads
   },
   onHit() {
     audio.hit();
@@ -71,7 +72,8 @@ function press() {
   if (S.paused) { setPaused(false); return; }
   if (S.mode === 'attract') { startGame(); return; }
   if (S.mode === 'over') {
-    if (S.overLock >= 0.8) startGame();   // small lockout so the death tap doesn't restart instantly
+    if (S.overLock >= 0.35) startGame();  // short lockout: the death tap can't restart instantly, but
+                                          // "tap to dive again" works almost as soon as it's legible
     return;
   }
   world.hold = true;
