@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>PERIHELION — gravity-surfing chain game</title>
+<meta name="description" content="Drag to aim a probe, ride real gravity, chain planet flybys and keep the multiplier climbing.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/ui.css">
+</head>
+<body>
+<canvas id="scene" aria-label="Perihelion game canvas"></canvas>
+
+<!-- title / attract -->
+<div id="title" class="screen">
+  <h1>PERIHELION</h1>
+  <p class="tag">gravity surfing · chain the flybys</p>
+  <p class="cta">click or press space</p>
+</div>
+
+<!-- heads-up display -->
+<div id="hud" hidden>
+  <div class="hud-left">
+    <span id="score">0</span>
+    <span id="mult">×1</span>
+  </div>
+  <div class="hud-right">
+    <div id="probes" aria-label="probes remaining"><i></i><i></i><i></i></div>
+    <div class="best">BEST <span id="best">0</span></div>
+  </div>
+  <div id="hint" aria-live="polite"></div>
+</div>
+
+<!-- game over -->
+<div id="gameover" class="screen" hidden>
+  <h2>RUN OVER</h2>
+  <p class="finalscore"><span id="finalscore">0</span></p>
+  <p class="finalbest" id="finalbest">BEST 0</p>
+  <p class="cta">click or press space — back to the system</p>
+</div>
+
+<!-- paused -->
+<div id="paused" class="screen" hidden>
+  <h2>PAUSED</h2>
+  <p class="cta">press P to resume</p>
+</div>
+
+<!-- mute -->
+<button id="mute" type="button" aria-label="Mute sound" aria-pressed="false" title="Sound (M)">
+  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+    <path class="on" d="M4 9v6h4l5 4V5L8 9H4z"/>
+    <path class="on" d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    <path class="off" d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+  </svg>
+</button>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
