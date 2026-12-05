@@ -229,21 +229,25 @@ html, body {
   }
 }
 
-/* portrait phones: compose the title as a full poster (art direction 04,
-   finding 2). The arena is width-constrained — growing it would clip the
-   playfield — so instead the type spreads into the dead bands: wordmark up
-   top, the star itself as the un-veiled hero in the middle, subtitle and
-   start prompt down below. The plate's dark bed is dropped here; the bands
-   are empty navy and the type carries its own shadows. */
+/* Hero overlays compose as a full poster at every viewport (art direction 05,
+   top-3 #2/#3): the type column spreads into the bands and the star itself —
+   un-veiled, incandescent — is the hero mid-frame. The old flat dark bed is
+   what greys the core into a disc behind the type; legibility now lives on a
+   bed confined to the bottom text band plus the type's own shadows. #paused
+   keeps its centred bed: it is a glance, not a poster. */
+#title .plate, #over .plate {
+  height: 100%;
+  width: 100%;
+  justify-content: flex-start;
+  padding: 0 clamp(16px, 4vw, 72px);
+  background: radial-gradient(ellipse 72% 24% at 50% 90%,
+    rgba(3, 4, 12, .66), rgba(3, 4, 12, 0) 74%);
+}
+
+/* portrait phones: keep the bottom type column clear of the mute button and
+   the home-indicator band */
 @media (max-width: 480px) and (orientation: portrait) {
-  #title .plate {
-    height: 86vh;
-    width: 100%;
-    justify-content: flex-start;
-    padding: 0 16px;
-    background: none;
-  }
-  #title .sub { margin-top: auto; }   /* push sub + start into the bottom band */
+  #title .plate, #over .plate { height: 86vh; }
 }
 
 #over h2 {
@@ -264,6 +268,12 @@ html, body {
   text-indent: .4em;
   text-shadow: 0 2px 16px rgba(2, 4, 12, .85);
 }
+
+/* wordmark into the upper band, closing the navy gap to the star (art direction
+   05, top-3 #3); must FOLLOW the base h1/h2 rules — same specificity, later
+   wins. sub + start sink into the bottom band via margin-top: auto. */
+#title h1, #over h2 { margin-top: clamp(40px, 14vh, 160px); }
+#title .sub, #over .sub { margin-top: auto; }
 
 .sub {
   margin: 0;

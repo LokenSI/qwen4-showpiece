@@ -183,8 +183,14 @@ export function createWorld(hooks = {}) {
     if (W.mode !== 'playing') W.level = Math.min(W.level, 4); // attract stays calm
     const extra = 1 + (W.level % 2);
     for (let i = 0; i < extra && W.shards.length < CFG.SHARDS_MAX; i++) spawnShard();
-    ring(0.08, 0.5, 1.05, 'gold', 3, 0.9);
-    if (W.mode === 'playing') hooks.onLevel?.(W.level);
+    // The level ring is punctuation for a real run only: in attract the ghost
+    // levels up every ~12 sparks and the crisp gold circle cut a perfect ring
+    // through the wordmark (art direction 05, top-3 #1). The toast hook is
+    // playing-only for the same reason.
+    if (W.mode === 'playing') {
+      ring(0.08, 0.5, 1.05, 'gold', 3, 0.9);
+      hooks.onLevel?.(W.level);
+    }
   }
 
   function startOD() {
@@ -417,8 +423,10 @@ export function createWorld(hooks = {}) {
       // and only in a real run: in attract it swept through the wordmark and
       // the type stack (art direction 04, finding 1). The star's own pulse
       // (corona + halo bloom) still breathes in every mode.
-      if (W.mode === 'playing') {
-        ring(0.1, 0.4, 1.06, W.od > 0 ? 'gold' : 'amber', 2.4, 0.5, true);
+      // Not in OD: the gold corona already carries the beat there, and the soft
+      // gold band stacked on it read as a muddy tan bubble (art direction 05).
+      if (W.mode === 'playing' && W.od <= 0) {
+        ring(0.1, 0.4, 1.06, 'amber', 2.4, 0.5, true);
       }
     }
 

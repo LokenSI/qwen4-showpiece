@@ -126,3 +126,27 @@ Next: commit, then art-director (first impression gate ≥4/5).
 - Protect list intact: beaded tangent-continuous trail, palette discipline, dust-band boundary, localised hit
   impact, hidden HUD score on over, gold OD family. Console 0/0 and fps 60 / frameMs ~16.7 across every shot.
 - Next: confirming art-director run (round 05), then the final JOURNAL summary.
+
+## 21:18 — Round-05 fix round (art-director 05 top-3 + OD note)
+- Top-3 #1 (crisp level-up circle crossing the wordmark in attract): `levelUp()`'s ring is now inside
+  `if (W.mode === 'playing')` (world.js) — attract/over never spawn it; in a real run it stays as crisp
+  punctuation with the toast. The attract ghost still levels (level cap 4, extra shards) with no stroke.
+- Top-3 #2 (grey star behind the type on desktop): the flat middle dark bed is gone from `#title .plate` and
+  `#over .plate` at EVERY viewport. Both hero overlays compose as a full-height poster column: wordmark nudged
+  into the upper band (`margin-top: clamp(40px, 14vh, 160px)`), the un-veiled incandescent star as the hero
+  mid-frame, sub + start sunk into the bottom band (`margin-top: auto`) over a light bottom-only bed.
+  `#paused` keeps its centred bed — a glance, not a poster. Verified 1280x720 attract + SIGNAL LOST: warm
+  white-hot core with amber corona behind legible type, no disc, in every state.
+- Top-3 #3 (phone over uncomposed; wordmark-to-star gap): the same poster column now covers `#over` on phones
+  (86vh portrait column kept so the bottom band clears the mute button); the wordmark nudge closes the gap
+  (~200px → ~120px, corona light filling the rest). Verified 390x844 attract + over: real posters both.
+- New note (OD muddy tan bubble): the soft per-beat ripple is skipped while `W.od > 0` — the gold corona and
+  banner already carry the beat. Verified in-play with od forced: corona + gold trail, no stacked band.
+- Cascade gotcha worth remembering: my first placement of the h1/h2 margin-top rule sat BEFORE the base
+  `#over h2 { margin: 0 }` — equal specificity, later wins, so the nudge silently never applied to #over
+  (caught in the first over screenshot: heading pinned to the top edge). Moved after all base heading rules.
+- Rejected: nothing new. Arena enlargement still rejected on its standing basis (arenaR width-constrained,
+  w*0.47 at 390px; a taller arena clips the circular playfield) — rounds 03-(d), 04, 05 all considered it.
+- Watch item carried, unchanged: trail goes sparse-dotted at high rim speed (round-05 note, not a regression).
+- Console 0 errors / 0 warnings and fps 60 across every shot this round. Next: art-director round 06
+  confirming run, then the final JOURNAL summary.
