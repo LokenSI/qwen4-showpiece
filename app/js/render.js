@@ -43,15 +43,21 @@ export function createRenderer(canvas) {
     canvas.style.width = w + 'px';
     canvas.style.height = h + 'px';
 
-    // portrait phones: crop the world box horizontally so the system fills the screen
+    // portrait phones: compose, don't letterbox (QA04). Scale the system up so
+    // it fills the tall frame, anchor the launcher in the lower-left thumb zone
+    // above the hint row, and let the widest orbits bleed off the right edge
+    // instead of leaving dead bands above and below the world.
     const portrait = h > w * 1.15;
-    const boxW = portrait ? 780 : W;
-    view.s = Math.min(w / boxW, h / W);
-    // portrait: never let the launcher hug the left edge (QA round 2)
-    view.ox = portrait ? Math.max((w - W * view.s) / 2 + 10, 52 - LAUNCHER.x * view.s) : (w - W * view.s) / 2;
-    // portrait: sit the system low so the launcher lives in the thumb zone and
-    // the dead band falls under the hint row instead of under the world (QA03)
-    view.oy = portrait ? h * 0.52 - 470 * view.s : (h - W * view.s) / 2;
+    if (portrait) {
+      view.s = Math.min(w / 640, h / 1010);
+      // never push the world so far left that the launcher leaves the frame
+      view.ox = Math.max(58 - LAUNCHER.x * view.s, w - 700 * view.s);
+      view.oy = h - 165 - LAUNCHER.y * view.s;
+    } else {
+      view.s = Math.min(w / W, h / W);
+      view.ox = (w - W * view.s) / 2;
+      view.oy = (h - W * view.s) / 2;
+    }
 
     // starfield in screen space
     const n = Math.max(90, Math.min(260, Math.round((w * h) / 8200)));
@@ -277,20 +283,22 @@ export function createRenderer(canvas) {
     const s = view.s;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    // pad glow
+    // pad glow — a slow idle breath when the probe is not ready, so the launcher
+    // never reads as a faint smudge between shots (QA04)
+    const breath = reduced ? 0 : Math.sin(t * 1.6);
     const g = glowSprite('#6ff3ff');
-    const gr = 26 * s * (ready ? 1 + (reduced ? 0 : Math.sin(t * 3) * 0.12) : 0.6);
-    ctx.globalAlpha = ready ? 0.5 : 0.18;
+    const gr = 26 * s * (ready ? 1 + (reduced ? 0 : Math.sin(t * 3) * 0.12) : 0.6 + breath * 0.06);
+    ctx.globalAlpha = ready ? 0.5 : 0.2 + breath * 0.07;
     ctx.drawImage(g, lx - gr, ly - gr, gr * 2, gr * 2);
     ctx.restore();
     // rings
     ctx.save();
-    ctx.strokeStyle = ready ? 'rgba(111,243,255,0.85)' : 'rgba(111,243,255,0.25)';
+    ctx.strokeStyle = 'rgba(111,243,255,' + (ready ? 0.85 : 0.3 + breath * 0.12).toFixed(3) + ')';
     ctx.lineWidth = 1.4;
     ctx.beginPath();
     ctx.arc(lx, ly, 13 * s, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.globalAlpha = 0.5;
+    ctx.globalAlpha = ready ? 0.5 : 0.3 + breath * 0.12;
     ctx.beginPath();
     ctx.arc(lx, ly, 19 * s, 0, Math.PI * 2);
     ctx.stroke();
@@ -320,8 +328,11 @@ export function createRenderer(canvas) {
     const step = 6;
     for (let i = 2; i < pts; i += step) {
       const k = i / pts;
-      ctx.globalAlpha = 0.6 * Math.pow(1 - k, 1.4) + 0.04;
-      const r = Math.max(0.7, (2.6 - k * 1.8) * s);
+      // QA04: keep the line alive to its end marker — flat brightness for the
+      // whole path, fading only the last few dots
+      const fade = k > 0.86 ? (1 - k) / 0.14 : 1;
+      ctx.globalAlpha = (0.34 + 0.26 * (1 - k) * (1 - k)) * fade;
+      const r = Math.max(0.8, (2.8 - k * 1.4) * s);
       ctx.beginPath();
       ctx.arc(view.ox + previewBuf[i * 2] * s, view.oy + previewBuf[i * 2 + 1] * s, r, 0, Math.PI * 2);
       ctx.fill();
@@ -335,28 +346,38 @@ export function createRenderer(canvas) {
     if (gi >= 0) {
       const gp = run.planets[gi];
       const [gcx, gcy] = worldToScreen(gp.x, gp.y);
-      ctx.globalAlpha = 0.5 + 0.2 * Math.sin(t * 5);
+      ctx.globalAlpha = 0.68 + 0.22 * Math.sin(t * 5);
       ctx.strokeStyle = gp.color;
-      ctx.lineWidth = Math.max(1, 1.5 * s);
+      ctx.lineWidth = Math.max(1.4, 2.2 * s);
       ctx.beginPath();
       ctx.arc(gcx, gcy, gp.r * 2.6 * s, 0, Math.PI * 2);
       ctx.stroke();
       // anchor the payout label to the top of the ghost ring: never collides
-      // with the crash ×, which always sits inside the body (QA03)
-      ctx.globalAlpha = 0.95;
+      // with the crash ×, which always sits inside the body (QA03). Larger and
+      // warm-glowing so the promise reads at a glance (QA04).
+      ctx.globalAlpha = 1;
       ctx.fillStyle = gp.color;
-      ctx.font = '600 ' + Math.max(11, 13 * s) + 'px ui-sans-serif, system-ui, sans-serif';
+      ctx.font = '700 ' + Math.max(12, 15 * s) + 'px ui-sans-serif, system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('+' + (100 * run.mult), gcx, gcy - gp.r * 2.6 * s - 7 * s);
+      ctx.shadowColor = 'rgba(255, 215, 106, 0.75)';
+      ctx.shadowBlur = 10 * s;
+      ctx.fillText('+' + (100 * run.mult), gcx, gcy - gp.r * 2.6 * s - 9 * s);
+      ctx.shadowBlur = 0;
     }
 
-    // crash marker: where the path dies
+    // crash marker: where the path dies — glow + larger, brighter × (QA04)
     if (aimStats.crashed === 1 || aimStats.crashed === 2) {
       const [ex, ey] = worldToScreen(aimStats.endX, aimStats.endY);
-      ctx.globalAlpha = 0.8;
-      ctx.strokeStyle = '#ff7e67';
-      ctx.lineWidth = Math.max(1.2, 1.8 * s);
-      const q = 5 * s;
+      ctx.save();
+      ctx.globalAlpha = 0.55;
+      const cg = glowSprite('#ff7e67');
+      const cr = 17 * s;
+      ctx.drawImage(cg, ex - cr, ey - cr, cr * 2, cr * 2);
+      ctx.restore();
+      ctx.globalAlpha = 0.95;
+      ctx.strokeStyle = '#ff8f7a';
+      ctx.lineWidth = Math.max(1.6, 2.6 * s);
+      const q = 7.5 * s;
       ctx.beginPath();
       ctx.moveTo(ex - q, ey - q); ctx.lineTo(ex + q, ey + q);
       ctx.moveTo(ex + q, ey - q); ctx.lineTo(ex - q, ey + q);
@@ -491,20 +512,24 @@ export function createRenderer(canvas) {
       const sy = view.oy + SUN.y * view.s;
       const R = Math.max(240, Math.min(cw, ch) * 0.44);
       const eg = ctx.createRadialGradient(sx, sy, 0, sx, sy, R);
-      eg.addColorStop(0, 'rgba(7, 10, 26, 0.9)');
-      eg.addColorStop(0.55, 'rgba(7, 10, 26, 0.74)');
+      // game-over reads as aftermath, not a blank wall (QA04): the system stays
+      // visible through a lighter scrim; pause keeps the heavy eclipse
+      const go = opts.state === 'gameover';
+      eg.addColorStop(0, go ? 'rgba(7, 10, 26, 0.6)' : 'rgba(7, 10, 26, 0.9)');
+      eg.addColorStop(0.55, go ? 'rgba(7, 10, 26, 0.4)' : 'rgba(7, 10, 26, 0.74)');
       eg.addColorStop(1, 'rgba(7, 10, 26, 0)');
       ctx.fillStyle = eg;
       ctx.fillRect(0, 0, cw, ch);
     }
 
     // attract: shade the top band so orbiting planets never cross the wordmark
-    // looking accidental (QA03). Canvas gradient: DOM gradients don't paint here.
+    // looking accidental (QA03). This canvas band is the only title scrim — the
+    // DOM veil was removed in QA04 because it desaturated the sun at 50%/50%.
     if (opts.state === 'attract') {
       const bh = ch * 0.4;
       const tg = ctx.createLinearGradient(0, 0, 0, bh);
-      tg.addColorStop(0, 'rgba(7, 10, 26, 0.55)');
-      tg.addColorStop(0.62, 'rgba(7, 10, 26, 0.26)');
+      tg.addColorStop(0, 'rgba(7, 10, 26, 0.62)');
+      tg.addColorStop(0.62, 'rgba(7, 10, 26, 0.3)');
       tg.addColorStop(1, 'rgba(7, 10, 26, 0)');
       ctx.fillStyle = tg;
       ctx.fillRect(0, 0, cw, bh);

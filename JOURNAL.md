@@ -63,3 +63,22 @@ Next: commit, then playtester QA round 01.
 - Fixed: CTA copy now follows coarse-pointer MQ + max-width:480px MQ + navigator.maxTouchPoints + first touch-type pointerdown (applyCtaCopy in main.js); pause clears any lingering hint; keyboard aim wraps at ±π instead of clamping so arrows reach every direction the mouse can; canvas top-band scrim in attract so orbiting planets never cross the wordmark; portrait world sits at oy=0.52·h so the launcher lives in the thumb zone; graze "+N" label anchored above the ghost-ring top so it cannot collide with the crash ×; mute button blurred after click so no focus ring lingers.
 - Self-test: 390×844 shows "tap to begin", fresh 1920×1080 shows "click or press space", synthetic touch pointerdown flips both strings; paused shot has no hint over PAUSED; 100×ArrowLeft gives aim angle +0.28 with a downward preview (old clamp made that unreachable); activeElement after mute click is BODY; 0 console messages all session.
 - Next: QA round 04, art-director (gate: first impression ≥ 4/5).
+
+## 23:10 — QA round 04 (art-director) fix batch
+- QA04: first impression 4/5, 0 blockers. Majors: title sun veiled by the `.screen` DOM scrim; aim-preview dots taper
+  to invisibility with faint end markers; phone portrait letterboxed with launcher mid-left. Minors: pause HUD
+  full-bright; game-over scrim blank wall; crash modest; attract launcher ring a smudge; purple halos clipping the
+  wordmark; thin CTA margin at 1280×720.
+- Fixed all three majors and five minors: removed the `#title` DOM veil (canvas top-band shade is now the single
+  scrim, stops 0.62/0.3 so the sun stays incandescent); flattened the preview taper (alpha floor ~0.4 for the whole
+  path, fade only the last 14%) and enlarged/brightened the crash × (warm glow sprite, 1.5× strokes) plus the graze
+  ghost ring and "+N" label; recomposed portrait (s = min(w/640, h/1010), launcher anchored at (58, h−165) in the
+  thumb zone, wide orbits bleed off the right edge instead of dead bands); pause dims the HUD (`#hud.dimmed` 0.38)
+  under the eclipse; game-over DOM scrim lightened so the world reads as aftermath; crash now double shockwave
+  rings + 0.3 flash + shake 15 + hitstop 0.07; launcher idle breath when the probe is not ready; `#title`
+  padding-top drops to 5vh at ≤800px height for the 720p CTA margin.
+- Verified in browser: 1920×1080 title sun incandescent, aim line alive to a glowing crash × with "+100" ghost ring,
+  pause dimmed HUD + eclipse, game-over with world visible; 390×844 title + play composed (tap CTA, launcher in
+  thumb zone, hint wrapped); 1280×720 title CTA clear of the bloom and a live run surviving the resize. Console 0
+  messages all session.
+- Next: M4 hardening self-tests (reduced motion, resize storm, perf, console), commit, then final QA round 05.
