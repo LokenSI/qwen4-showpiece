@@ -231,9 +231,9 @@ function handleEvent(e) {
       fx.shake(3);
       fx.flash(0.05, '#8fb7ff');
       // QA07 minor 3: staggered like the crash hint — the loss reads first.
-      const gen = uiGen;
+      const genLost = uiGen;
       setTimeout(() => {
-        if (gen === uiGen && state === 'playing' && !paused) showHint('lost to space · stay in the system', 2600);
+        if (genLost === uiGen && state === 'playing' && !paused) showHint('lost to space · stay in the system', 2600);
       }, 520);
       kbTouched = false;
       audio.lost();
@@ -354,6 +354,7 @@ function updateDebug(now, t0) {
   };
   const a = currentAim();
   dbg.aim = a ? { angle: +a.angle.toFixed(2), power: +a.power.toFixed(2) } : null;
+  dbg.pops = fx.tCount;   // live popup count — QA polls this for the attract payoff
   dbg.fps = Math.round(fpsEMA);
   dbg.frameMs = +frameMs.toFixed(1);
   dbg.muted = audio.isMuted();
