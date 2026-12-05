@@ -94,3 +94,18 @@ Next: commit, then playtester QA round 01.
   leaves the whole 16.6 ms budget to the GPU, so integrated-graphics 60 fps is plausible by construction.
 - No code changes needed from these tests; M4 gate met on self-tests.
 - Next: final QA round 05 — playtester then art-director, foreground, one at a time.
+
+## 23:20 — QA05 fix batch: all seven findings addressed, self-tests green
+- Majors: the aim preview now predicts orbiting planets (`simulatePath` rotates each planet per sim step with incremental
+  cos/sin) and draws the graze ring at the predicted closest-approach position; the planet a path dies on gets no "+100"
+  promise (`__preview.hitJ` excluded from ring selection). Self-test: a held drag promised a planet crash at t0 and
+  re-aimed to a sun crash at t+2 s as the planets moved; the release outcome matched the final preview (life lost, 0 pts).
+- Minors: keyboard aim no longer ghosts after a respawn (`kbTouched` reset on crash/lost → `aim:null, prev:null`); attract
+  wordmark gets a canvas top-band + single-layer `#title::before` scrim so crossing planets read as muted depth while the
+  sun stays incandescent; `#hud` fadein fill-mode `both`→`backwards` so the pause dim (0.38) actually applies; sun crashes
+  get their own hint ("burned · bend the arc around the flame"); phone hint lifted to `max(46px, safe-area+36)` (measured
+  46 px clearance at 390×844).
+- Eight self-test screenshots reviewed by eye: attract title legible, aim-hold shows the crash × with no payout ring on
+  the crash target, pause dims the HUD, respawn shows no ghost aim line. Console 0 errors / 0 warnings at every
+  checkpoint; 60 fps in attract.
+- Next: positive-graze sweep (preview promise → real score), then art-director round 05 in the foreground.

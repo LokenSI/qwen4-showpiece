@@ -106,7 +106,7 @@ export function pushTrail(pr) {
   if (pr.trailCount < 120) pr.trailCount++;
 }
 
-function killProbe(run, kind) {
+function killProbe(run, kind, cause) {
   const pr = run.probe;
   pr.state = 'dead';
   pr.deadMult = run.mult;   // keep the trail's colour while it fades
@@ -119,7 +119,7 @@ function killProbe(run, kind) {
     x = Math.min(W + BOUNDS * 0.4, Math.max(-BOUNDS * 0.4, x));
     y = Math.min(W + BOUNDS * 0.4, Math.max(-BOUNDS * 0.4, y));
   }
-  run.events.push({ type: kind, x, y });
+  run.events.push({ type: kind, x, y, cause });
 }
 
 function checkBodies(run) {
@@ -127,14 +127,14 @@ function checkBodies(run) {
   // sun
   let dx = pr.x - SUN.x, dy = pr.y - SUN.y;
   const sunHit = SUN.r + 5;
-  if (dx * dx + dy * dy < sunHit * sunHit) { killProbe(run, 'crash'); return; }
+  if (dx * dx + dy * dy < sunHit * sunHit) { killProbe(run, 'crash', 'sun'); return; }
   const ps = run.planets;
   for (let i = 0; i < ps.length; i++) {
     const p = ps[i];
     dx = pr.x - p.x; dy = pr.y - p.y;
     const d2 = dx * dx + dy * dy;
     const hitR = p.r + 5;
-    if (d2 < hitR * hitR) { killProbe(run, 'crash'); return; }
+    if (d2 < hitR * hitR) { killProbe(run, 'crash', 'planet'); return; }
     if (!pr.scored[i]) {
       const scoreR = p.r * 2.6;
       if (d2 < scoreR * scoreR) {
@@ -248,42 +248,81 @@ export function stepRun(run, dt) {
   }
 }
 
-// Simulate a future path with planets frozen at their current positions.
+// Simulate a future path with planets at their PREDICTED positions (QA05):
+// planets orbit at arcade speed, so a preview that freezes them promises a
+// graze window the probe never actually meets. Angles are rotated
+// incrementally (cos/sin kept up to date, no trig per step).
 // Writes points into `out` (Float32Array, x,y pairs), returns the count.
-// Fills `stats` when given: { minD: Float32Array(per planet), crashed: 0|1|2 (sun/planet/bounds), endX, endY }.
+// Fills `stats` when given: { minD: Float32Array(per planet),
+// crashed: 0|1|2|3 (none/sun/planet/bounds), hitJ: planet the path dies on or -1,
+// endX, endY }.
 export function simulatePath(run, x, y, vx, vy, out, maxSteps, stats) {
   const h = 1 / 240;
   const ps = run.planets;
   const np = ps.length;
-  if (stats && stats.minD.length < np) stats.minD = new Float32Array(np);
-  if (stats) { stats.crashed = 0; }
+  if (stats) {
+    if (stats.minD.length < np) stats.minD = new Float32Array(np);
+    stats.crashed = 0;
+    stats.hitJ = -1;
+  }
+  const ca = new Float32Array(np), sa = new Float32Array(np);
+  const por = new Float32Array(np), pm = new Float32Array(np);
+  const prr = new Float32Array(np), dw = new Float32Array(np);
+  for (let j = 0; j < np; j++) {
+    const p = ps[j];
+    ca[j] = Math.cos(p.a); sa[j] = Math.sin(p.a);
+    por[j] = p.orbitR; pm[j] = p.mass; prr[j] = p.r;
+    dw[j] = p.w * run.speedScale * h;
+  }
   let n = 0;
-  let ax = { x: 0, y: 0 };
+  let gx = 0, gy = 0;
   for (let i = 0; i < maxSteps; i++) {
-    // integrate
-    accel(run, x, y, ax);
-    vx += ax.x * h; vy += ax.y * h;
+    // advance the predicted planet angles one substep
+    for (let j = 0; j < np; j++) {
+      const c = ca[j], s = sa[j], da = dw[j];
+      ca[j] = c - s * da;
+      sa[j] = s + c * da;
+    }
+    // gravity: sun + planets at their predicted positions
+    let dx = SUN.x - x, dy = SUN.y - y;
+    let d2 = dx * dx + dy * dy;
+    if (d2 < 900) d2 = 900;
+    let d = Math.sqrt(d2);
+    let a = SUN.mass / d2;
+    gx = a * dx / d; gy = a * dy / d;
+    for (let j = 0; j < np; j++) {
+      dx = SUN.x + ca[j] * por[j] - x;
+      dy = SUN.y + sa[j] * por[j] - y;
+      d2 = dx * dx + dy * dy;
+      if (d2 < 160) d2 = 160;
+      d = Math.sqrt(d2);
+      a = pm[j] / d2;
+      gx += a * dx / d; gy += a * dy / d;
+    }
+    vx += gx * h; vy += gy * h;
     const sp = Math.hypot(vx, vy);
     if (sp > MAX_SPEED) { vx *= MAX_SPEED / sp; vy *= MAX_SPEED / sp; }
     x += vx * h; y += vy * h;
     out[n++] = x; out[n++] = y;
     // collisions & stats
-    let dx = x - SUN.x, dy = y - SUN.y;
+    dx = x - SUN.x; dy = y - SUN.y;
     const sunHit = SUN.r + 5;
     if (dx * dx + dy * dy < sunHit * sunHit) {
-      if (stats) stats.crashed = 1;
-      if (stats) { stats.endX = x; stats.endY = y; }
+      if (stats) { stats.crashed = 1; stats.endX = x; stats.endY = y; }
       break;
     }
     let dead = false;
     for (let j = 0; j < np; j++) {
-      const p = ps[j];
-      dx = x - p.x; dy = y - p.y;
+      dx = x - (SUN.x + ca[j] * por[j]);
+      dy = y - (SUN.y + sa[j] * por[j]);
       const d2 = dx * dx + dy * dy;
-      if (stats && d2 < stats.minD[j] * stats.minD[j]) stats.minD[j] = Math.sqrt(d2);
-      const hitR = p.r + 5;
+      if (stats && d2 < stats.minD[j] * stats.minD[j]) {
+        stats.minD[j] = Math.sqrt(d2);
+        if (stats.bestStep) stats.bestStep[j] = i;
+      }
+      const hitR = prr[j] + 5;
       if (d2 < hitR * hitR) {
-        if (stats) { stats.crashed = 2; stats.endX = x; stats.endY = y; }
+        if (stats) { stats.crashed = 2; stats.hitJ = j; stats.endX = x; stats.endY = y; }
         dead = true;
         break;
       }
