@@ -60,3 +60,19 @@ Next: commit, then art-director (first impression gate ≥4/5).
 - Note: the thin cyan circle in 04-hit.png is the startGame ignition ring (main.js:58) frozen by my
   hitstop debug trick; in play it expands and fades in ~1 s. Not a bug.
 - Next: commit, M4 harden (phone/1920/touch/keyboard/resize/spam/tab-hidden/reduced-motion), final QA round.
+
+## 20:20 — M4 harden done
+- Checklist, all verified in headless Chrome, console 0 errors / 0 warnings at every checkpoint:
+  - phone 390x844: cold boot, tap-to-start, synthetic touch pointers — hold dives (prn .55→.175), release
+    rises (→.433), multi-touch hold tracked per pointer id.
+  - keyboard: Space hold/release; KeyM mute both ways; Escape pause, tap resumes.
+  - 14-click spam while paused: harmless (first click resumes, by design).
+  - resize mid-game 390x844→1920x1080: arena recentres, fps 59 / frameMs 17.3; phone viewport 60 / 16.7.
+    Shots qa/shots/05-1080-play.png, 04-phone-attract2.png.
+  - tab hidden: visibilitychange auto-pauses (body state "paused"), stays paused on re-show, tap resumes —
+    matches the manual-resume decision from QA-01.
+  - reduced motion: world.reduced attract renders static pulse / dust band (05-reduced-attract.png), no errors.
+- Bug found & fixed: the play hint lingered over the title after returning to attract (setState only cleared
+  .show for non-attract states). Now cleared on every non-playing state; lifecycle verified: attract hidden →
+  play shows → hides after 6 s → attract hidden.
+- M4 done. Next: final QA round — playtester then art-director, one at a time.

@@ -31,8 +31,10 @@ export function createUI() {
       if (state === 'playing') {
         el.hint.classList.add('show');
         hintT = 6;                    // seconds of in-game hint
-      } else if (state !== 'attract') {
+      } else {
+        // attract included: never let a stale play hint linger over the title
         el.hint.classList.remove('show');
+        hintT = 0;
       }
     },
 
