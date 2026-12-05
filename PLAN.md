@@ -37,10 +37,13 @@ Canvas 2D with additive glow sprites: guaranteed 60 fps even on software GL, zer
 - **M2 look & feel** — DONE 19:45 code, verified 20:00. Art-director round 02 running at 20:05.
 - **M3 depth & juice** — DONE 20:05 (c4dd096): combo/OD, levels, hit-stop/shake/flash, Web Audio + mute, best score,
   reduced motion, pause; plus QA-01 fixes and difficulty tuning (3 shards + rim-recycling drift at level 1).
-- **M4 harden** (target 21:00–22:10): phone 390x844 + 1920x1080, touch, keyboard, no console errors/warnings,
-  frame budget, edge cases (spam clicks, resize mid-game, tab hidden), reduced-motion pass.
-  *Done when:* final QA round clean.
-- **Finish** (→23:00): fix last blockers, re-run QA to confirm, final JOURNAL summary.
+- **M4 harden** — DONE 20:45 (59b4c16): phone 390x844 + 1920x1080, touch, keyboard, resize mid-game, tab hidden,
+  reduced motion, spam clicks all verified; console 0/0, fps 60. Final QA round: playtester 03 (0 blockers,
+  2 majors → fixed in 401a108), art-director 04 (PASS, first impression 4/5).
+- **Polish round** — DONE 21:08 (6a3e244): art-director 04 top-3 as polish only — soft light-band ripple spawning
+  only in a real run, portrait-phone title re-composed as a poster, incandescent star kept under overlays.
+  Protect list (trail, palette, dust band, localised hit, hidden HUD score, gold OD) re-verified intact.
+- **Finish** (→23:00): confirming art-director run (round 05), fix-or-reject its findings, final JOURNAL summary.
 
 ## Cut list (drop in this order if time runs short)
 1. Pause overlay (Esc) — keep Esc = mute only if needed.

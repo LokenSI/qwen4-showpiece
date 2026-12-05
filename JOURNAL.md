@@ -105,3 +105,24 @@ Next: commit, then art-director (first impression gate ≥4/5).
   stacked above the canvas, so the trail passes behind the letters and never obscures them; the ghost
   auto-playing behind the title is the intended attract design. Not changed.
 - Console 0 errors / 0 warnings throughout. Next: commit, then the art-director confirming pass.
+
+## 21:10 — Polish round: art-director 04 top-3 (commit 6a3e244)
+- Fix 1 (ripple reads as drawn, sweeps the type): the per-beat ripple is now a soft radial band — gradient
+  stroke with alpha and width falling with radius (`soft` flag on world.ring(), soft branch in render.drawRings) —
+  and only spawns in a real run (`W.mode === 'playing'`), so nothing crosses the wordmark or type stack in
+  attract/over. The star's beat halo stroke became a soft bloom: a radial-gradient band breathing with the pulse.
+  Verified in-play at 1280x720: one soft warm breath expanding from the star, no stacked crisp circles; attract and
+  over: the star breathes via corona + halo bloom, type sits on clean navy.
+- Fix 2 (phone poster): portrait ≤480px re-composes the title into the dead bands — plate 86vh full-width with no
+  dark bed, wordmark in the top band, the star itself as the un-veiled hero mid-frame, `#title .sub { margin-top:
+  auto }` pushes subtitle + start prompt into the bottom band. Arena enlargement REJECTED: arenaR is
+  width-constrained (w*0.47 ≈ 183 px at 390), so a ~70%-of-height arena would clip the playfield horizontally —
+  same basis as the round-03 minor-(d) rejection. Verified 390x844: full poster; tap-to-start still works on phone
+  (input listens on window, input.js:24, so plate geometry cannot intercept).
+- Fix 3 (flat grey star under overlays): non-playing states keep the in-play incandescent gradient stack; the
+  saturating white core sprite that left a grey disc behind the type is gone, replaced by a warm amber corona
+  boost under the plate's veil. Verified attract + SIGNAL LOST at 1280x720 and 390x844: warm star behind legible
+  type, no disc.
+- Protect list intact: beaded tangent-continuous trail, palette discipline, dust-band boundary, localised hit
+  impact, hidden HUD score on over, gold OD family. Console 0/0 and fps 60 / frameMs ~16.7 across every shot.
+- Next: confirming art-director run (round 05), then the final JOURNAL summary.
