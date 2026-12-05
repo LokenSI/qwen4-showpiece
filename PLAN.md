@@ -2,9 +2,9 @@
 
 Deadline: 23:03 CET today. Last 25% (no new features) starts ~22:10.
 
-Status (21:18): M0–M4 done. QA gate met: playtester 03 (0 blockers), art-director 04 + 05 (first impression 4/5).
-Art-director 05 top-3 + OD note fixed and verified (JOURNAL 21:18). Remaining: art-director round 06 confirming
-run → final JOURNAL summary.
+Status (21:35): M0–M4 done. QA gate met: playtester 03 (0 blockers), art-director 04 + 05 + 06 (first impression 4/5).
+Art-director 06 top-3 + first-impression note fixed and verified (JOURNAL 21:35). Remaining: confirming
+art-director round 07 → final JOURNAL summary.
 
 ## Concepts considered
 
@@ -46,7 +46,8 @@ Canvas 2D with additive glow sprites: guaranteed 60 fps even on software GL, zer
 - **Polish round 2** — DONE 21:18: art-director 05 top-3 + OD note — level-up ring gated to playing, hero
   overlays re-composed as un-veiled posters at every viewport (desktop + phone, #title and #over), soft beat
   ripple skipped in OD. Round-05 watch item (sparse trail at high rim speed) carried, not a regression.
-- **Finish** (→23:00): confirming art-director run (round 06), fix-or-reject its findings, final JOURNAL summary.
+- **Finish** (→23:00): art-director 06 top-3 fixed + verified (21:35); confirming art-director run (round 07),
+  fix-or-reject its findings, final JOURNAL summary.
 
 ## Cut list (drop in this order if time runs short)
 1. Pause overlay (Esc) — keep Esc = mute only if needed.

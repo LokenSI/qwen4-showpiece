@@ -150,3 +150,30 @@ Next: commit, then art-director (first impression gate ≥4/5).
 - Watch item carried, unchanged: trail goes sparse-dotted at high rim speed (round-05 note, not a regression).
 - Console 0 errors / 0 warnings and fps 60 across every shot this round. Next: art-director round 06
   confirming run, then the final JOURNAL summary.
+
+## 21:35 — Round-06 fix round (art-director 06 top-3 + first-impression note)
+- Art-director 06 verdict FIX, first impression 4/5, Finish held at 3 by the ripple class on the play screen.
+- Top-3 #1 (tan tree-rings: soft beat ripple stacking on the corona, 4 of 8 play frames): all three of the
+  report's suggested remedies applied together. (a) The soft band is now invisible inside the corona plateau:
+  a smoothstep fade-in across rn 0.5→0.64 in render.js's soft branch, so light only exists outside the star's
+  own glow (plateau ≈0.5–0.59 arenaR). (b) Stagger guard in world.js: a breath spawns only if no other soft
+  ring is live — the ~2.4 s ripple life outlasted the 1.15–2.3 s beat period, which was the stacking mechanism.
+  (c) Tint is the star's own warm white light (`breath: rgba(255,226,178,)`) instead of dust-coloured amber,
+  alpha raised to 1.4 so the band reads as light leaving the star. Verified: four sampled play frames show a
+  clean incandescent star, no concentric bands; a forced-beat capture at rn 0.64 shows exactly one soft warm
+  band just outside the corona plateau. No mud, no drawn circle, breath preserved.
+- Top-3 #2 (paused bed smudges the star; dim life dots on over posters): `#paused .plate` joined the
+  no-veil poster rule (bottom-band bed only); new `body[data-state="over"] #topright { opacity: 0 }` fades
+  the three life dots on the over posters. Verified 1280x720: PAUSED top band + resume line bottom over an
+  un-veiled star; SIGNAL LOST poster with no leftover HUD furniture.
+- Top-3 #3 (~210 px navy island between star and score row on phone over): portrait `#over .plate` height
+  74vh pulls the score band up under the star; verified 390x844 — title band, star, score band now read as
+  one poster rhythm, score row clear of the mute button.
+- First-impression note (hook promise 12 px dim type): `.sub` raised to clamp(13px, 1.7vw, 17px) in #b6c4e2.
+  Verified on phone attract: "a one-button orbital dive" legible at a glance.
+- Rejected: arena enlargement (standing basis — arenaR is width-constrained, w*0.47 at 390px; a taller arena
+  clips the circular playfield; rounds 03, 04, 05, 06 all considered it) and corona restructure ("diffuse
+  blob without namesake pulse structure" — the pulse IS the beat system; re-authoring the corona gradient in
+  the last hour is risk without rehearsal, and the breath band now gives the star its visible pulse structure).
+- Console 0 errors / 0 warnings across play, pause, over, attract, desktop and phone. Next: confirming
+  art-director round 07, then the final JOURNAL summary.

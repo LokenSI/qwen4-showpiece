@@ -41,6 +41,8 @@ const RING_COLORS = {
   amber: 'rgba(255,179,92,', gold: 'rgba(255,201,77,',
   mint: 'rgba(109,255,201,', cyan: 'rgba(89,232,255,',
   danger: 'rgba(255,77,126,',
+  // the star's beat breath: warm white light, not dust-coloured (art direction 06)
+  breath: 'rgba(255,226,178,',
 };
 
 export function createRenderer(canvas) {
@@ -184,10 +186,17 @@ export function createRenderer(canvas) {
       const col = RING_COLORS[r.color] || RING_COLORS.cyan;
       if (r.soft) {
         // a band of light, not a line: radial gradient, alpha and width falling
-        // as the ripple expands — the star breathing outward (art direction 04)
+        // as the ripple expands — the star breathing outward (art direction 04).
+        // Inside the corona plateau (≈0.5–0.59 arenaR) the additive band stacked
+        // with the corona gradient into a tan bubble / concentric tree-rings on
+        // the hero star (art direction 06, top-3 #1). The breath is invisible
+        // there and fades in as its radius crosses the plateau edge: light
+        // leaving the star, never a circle drawn on it.
         const rr = r.rn * arenaR;
         const band = arenaR * (0.028 + 0.05 * k);
-        const a = r.alpha * k * k;
+        const f = (r.rn - 0.5) / 0.14;
+        const fade = f <= 0 ? 0 : f >= 1 ? 1 : f * f * (3 - 2 * f);
+        const a = r.alpha * k * k * fade;
         if (a < 0.005 || rr <= band) continue;
         const g = ctx.createRadialGradient(cx, cy, rr - band, cx, cy, rr + band);
         g.addColorStop(0, col + '0)');

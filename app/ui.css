@@ -91,6 +91,7 @@ html, body {
   display: flex;
   gap: 14px;
   align-items: center;
+  transition: opacity .4s ease;
 }
 
 #lives { display: flex; gap: 8px; }
@@ -230,12 +231,11 @@ html, body {
 }
 
 /* Hero overlays compose as a full poster at every viewport (art direction 05,
-   top-3 #2/#3): the type column spreads into the bands and the star itself —
-   un-veiled, incandescent — is the hero mid-frame. The old flat dark bed is
-   what greys the core into a disc behind the type; legibility now lives on a
-   bed confined to the bottom text band plus the type's own shadows. #paused
-   keeps its centred bed: it is a glance, not a poster. */
-#title .plate, #over .plate {
+   top-3 #2/#3; #paused joined in 06, top-3 #2 — its centred bed smudged the
+   star): the type column spreads into the bands and the star itself —
+   un-veiled, incandescent — is the hero mid-frame. Legibility lives on a bed
+   confined to the bottom text band plus the type's own shadows. */
+#title .plate, #over .plate, #paused .plate {
   height: 100%;
   width: 100%;
   justify-content: flex-start;
@@ -245,9 +245,12 @@ html, body {
 }
 
 /* portrait phones: keep the bottom type column clear of the mute button and
-   the home-indicator band */
+   the home-indicator band. The over poster's band rides higher: the ~210px
+   of empty navy between star and score row read as islands, not one rhythm
+   (art direction 06, top-3 #3). */
 @media (max-width: 480px) and (orientation: portrait) {
-  #title .plate, #over .plate { height: 86vh; }
+  #title .plate, #paused .plate { height: 86vh; }
+  #over .plate { height: 74vh; }
 }
 
 #over h2 {
@@ -271,16 +274,20 @@ html, body {
 
 /* wordmark into the upper band, closing the navy gap to the star (art direction
    05, top-3 #3); must FOLLOW the base h1/h2 rules — same specificity, later
-   wins. sub + start sink into the bottom band via margin-top: auto. */
-#title h1, #over h2 { margin-top: clamp(40px, 14vh, 160px); }
+   wins. sub + start sink into the bottom band via margin-top: auto; #paused
+   has no .sub, so its resume line sinks itself. */
+#title h1, #over h2, #paused h2 { margin-top: clamp(40px, 14vh, 160px); }
 #title .sub, #over .sub { margin-top: auto; }
+#paused .start { margin-top: auto; }
 
 .sub {
   margin: 0;
-  font-size: clamp(12px, 1.7vw, 17px);
+  /* the hook promise: legible at a glance on phones, not 12px dim type
+     (art direction 06, first-impression note) */
+  font-size: clamp(13px, 1.7vw, 17px);
   letter-spacing: .3em;
   text-indent: .3em;
-  color: #a9b9d9;
+  color: #b6c4e2;
   font-variant-numeric: tabular-nums;
   text-wrap: balance;
   text-shadow: 0 1px 10px rgba(0, 0, 0, .85), 0 0 3px rgba(0, 0, 0, .9);
@@ -308,6 +315,9 @@ body[data-state="attract"] #topright { opacity: 0; }
 body[data-state="playing"] #title { opacity: 0; visibility: hidden; }
 body[data-state="over"] #title { opacity: 0; visibility: hidden; }
 body[data-state="over"] #scorebox { opacity: 0; }   /* the overlay states the score; don't duplicate it */
+/* the over poster is the shareable frame: no leftover HUD furniture
+   (art direction 06, top-3 #2) — the run is over, the overlay tells the story */
+body[data-state="over"] #topright { opacity: 0; }
 
 /* ---------- mute button ---------- */
 

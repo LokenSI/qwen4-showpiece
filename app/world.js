@@ -425,8 +425,12 @@ export function createWorld(hooks = {}) {
       // (corona + halo bloom) still breathes in every mode.
       // Not in OD: the gold corona already carries the beat there, and the soft
       // gold band stacked on it read as a muddy tan bubble (art direction 05).
-      if (W.mode === 'playing' && W.od <= 0) {
-        ring(0.1, 0.4, 1.06, 'amber', 2.4, 0.5, true);
+      // One breath live at a time (art direction 06, top-3 #1): the ripple's
+      // ~2.4 s life outlasts the beat period, so beats used to stack into
+      // concentric tan rings on the corona. The tint is the star's own warm
+      // light and the render soft branch keeps it invisible inside the plateau.
+      if (W.mode === 'playing' && W.od <= 0 && !W.rings.some(r => r.soft)) {
+        ring(0.1, 0.4, 1.06, 'breath', 2.4, 1.4, true);
       }
     }
 
