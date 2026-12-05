@@ -1,6 +1,6 @@
 // PERIHELION — main: boot, loop, state machine, HUD, debug.
 
-import { STEP, LAUNCHER, SUN, createRun, launchProbe, stepRun } from './world.js';
+import { STEP, LAUNCHER, createRun, launchProbe, stepRun } from './world.js';
 import { createRenderer } from './render.js';
 import { createFx } from './fx.js';
 import { bindInput } from './input.js';
@@ -56,11 +56,6 @@ function resize() {
   const w = window.innerWidth, h = window.innerHeight;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   renderer.resize(w, h, dpr);
-  // keep the DOM scrim keyed to the sun's live screen position
-  const sp = renderer.worldToScreen(SUN.x, SUN.y);
-  const rs = document.documentElement.style;
-  rs.setProperty('--sunx', Math.round(sp[0]) + 'px');
-  rs.setProperty('--suny', Math.round(sp[1]) + 'px');
 }
 
 function toWorld(cx, cy) {
@@ -123,6 +118,11 @@ function togglePause(force) {
   if (state !== 'playing') return;
   paused = force !== undefined ? force : !paused;
   pausedEl.hidden = !paused;
+  if (paused) {
+    // a lingering hint must not sit on top of the pause overlay (QA03)
+    clearTimeout(hintTimer);
+    hintEl.classList.remove('show');
+  }
 }
 
 function currentAim() {
@@ -399,7 +399,9 @@ bindInput(canvas, {
     else if (key === 'ArrowRight') { kbAim.angle += k; kbTouched = true; }
     else if (key === 'ArrowUp') { kbAim.power = Math.min(1, kbAim.power + 0.06); kbTouched = true; }
     else if (key === 'ArrowDown') { kbAim.power = Math.max(0.08, kbAim.power - 0.06); kbTouched = true; }
-    kbAim.angle = Math.max(-Math.PI, Math.min(-0.05, kbAim.angle));
+    // wrap instead of clamp: keyboard aim reaches every direction mouse can (QA03)
+    if (kbAim.angle > Math.PI) kbAim.angle -= Math.PI * 2;
+    else if (kbAim.angle < -Math.PI) kbAim.angle += Math.PI * 2;
   },
 });
 
@@ -408,6 +410,7 @@ muteBtn.addEventListener('click', () => {
   audio.setMuted(!audio.isMuted());
   muteBtn.classList.toggle('muted', audio.isMuted());
   muteBtn.setAttribute('aria-pressed', String(audio.isMuted()));
+  muteBtn.blur(); // no lingering focus ring after a mouse click (QA03)
 });
 
 // ---------- lifecycle ----------
@@ -422,11 +425,23 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && state === 'playing') togglePause(true);
 });
 
-// touch-first devices get tap copy instead of keyboard copy
-if (window.matchMedia('(pointer: coarse)').matches) {
-  document.getElementById('cta-title').textContent = 'tap to begin';
-  document.getElementById('cta-over').textContent = 'tap — fly again';
+// CTA copy follows the input the player actually has: coarse pointer, any
+// touch capability, or a phone-width viewport all get tap copy; the first real
+// touch event flips it even on hybrid devices (QA03)
+const touchMQ = window.matchMedia('(pointer: coarse)');
+const narrowMQ = window.matchMedia('(max-width: 480px)');
+let touchSeen = navigator.maxTouchPoints > 0;
+function applyCtaCopy() {
+  const tap = touchSeen || touchMQ.matches || narrowMQ.matches;
+  document.getElementById('cta-title').textContent = tap ? 'tap to begin' : 'click or press space';
+  document.getElementById('cta-over').textContent = tap ? 'tap — fly again' : 'click or press space — fly again';
 }
+touchMQ.addEventListener('change', applyCtaCopy);
+narrowMQ.addEventListener('change', applyCtaCopy);
+window.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'touch' && !touchSeen) { touchSeen = true; applyCtaCopy(); }
+}, { passive: true });
+applyCtaCopy();
 
 resize();
 syncUI();

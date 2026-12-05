@@ -49,7 +49,9 @@ export function createRenderer(canvas) {
     view.s = Math.min(w / boxW, h / W);
     // portrait: never let the launcher hug the left edge (QA round 2)
     view.ox = portrait ? Math.max((w - W * view.s) / 2 + 10, 52 - LAUNCHER.x * view.s) : (w - W * view.s) / 2;
-    view.oy = portrait ? h * 0.46 - 470 * view.s : (h - W * view.s) / 2;
+    // portrait: sit the system low so the launcher lives in the thumb zone and
+    // the dead band falls under the hint row instead of under the world (QA03)
+    view.oy = portrait ? h * 0.52 - 470 * view.s : (h - W * view.s) / 2;
 
     // starfield in screen space
     const n = Math.max(90, Math.min(260, Math.round((w * h) / 8200)));
@@ -339,20 +341,13 @@ export function createRenderer(canvas) {
       ctx.beginPath();
       ctx.arc(gcx, gcy, gp.r * 2.6 * s, 0, Math.PI * 2);
       ctx.stroke();
-      // closest approach point on the preview path
-      let bi = -1, bd = 1e18;
-      for (let i = 0; i < pts; i++) {
-        const dx = previewBuf[i * 2] - gp.x, dy = previewBuf[i * 2 + 1] - gp.y;
-        const d2 = dx * dx + dy * dy;
-        if (d2 < bd) { bd = d2; bi = i; }
-      }
-      if (bi >= 0) {
-        ctx.globalAlpha = 0.95;
-        ctx.fillStyle = gp.color;
-        ctx.font = '600 ' + Math.max(11, 13 * s) + 'px ui-sans-serif, system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('+' + (100 * run.mult), view.ox + previewBuf[bi * 2] * s, view.oy + previewBuf[bi * 2 + 1] * s - 12 * s);
-      }
+      // anchor the payout label to the top of the ghost ring: never collides
+      // with the crash ×, which always sits inside the body (QA03)
+      ctx.globalAlpha = 0.95;
+      ctx.fillStyle = gp.color;
+      ctx.font = '600 ' + Math.max(11, 13 * s) + 'px ui-sans-serif, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('+' + (100 * run.mult), gcx, gcy - gp.r * 2.6 * s - 7 * s);
     }
 
     // crash marker: where the path dies
@@ -501,6 +496,18 @@ export function createRenderer(canvas) {
       eg.addColorStop(1, 'rgba(7, 10, 26, 0)');
       ctx.fillStyle = eg;
       ctx.fillRect(0, 0, cw, ch);
+    }
+
+    // attract: shade the top band so orbiting planets never cross the wordmark
+    // looking accidental (QA03). Canvas gradient: DOM gradients don't paint here.
+    if (opts.state === 'attract') {
+      const bh = ch * 0.4;
+      const tg = ctx.createLinearGradient(0, 0, 0, bh);
+      tg.addColorStop(0, 'rgba(7, 10, 26, 0.55)');
+      tg.addColorStop(0.62, 'rgba(7, 10, 26, 0.26)');
+      tg.addColorStop(1, 'rgba(7, 10, 26, 0)');
+      ctx.fillStyle = tg;
+      ctx.fillRect(0, 0, cw, bh);
     }
 
     // flash
