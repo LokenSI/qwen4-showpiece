@@ -65,7 +65,13 @@ html, body {
   right: 0;
   top: 0;
   height: 52%;
-  background: radial-gradient(60% 42% at 50% 30%, rgba(7, 10, 26, 0.62) 0%, rgba(7, 10, 26, 0.3) 55%, rgba(7, 10, 26, 0) 100%);
+  /* QA07 minor 2: stronger where the wordmark and subtitle live (upper third),
+     steeper fade below so the sun's top edge stays clean at every viewport
+     (scrim reaches zero at ~34% of viewport height; sun top is 37-45%).
+     Single layer with extra stops — multi-layer DOM gradients do not paint. */
+  background: radial-gradient(64% 40% at 50% 26%,
+    rgba(7, 10, 26, 0.74) 0%, rgba(7, 10, 26, 0.52) 46%,
+    rgba(7, 10, 26, 0.2) 76%, rgba(7, 10, 26, 0) 100%);
   pointer-events: none;
 }
 #title > * { position: relative; z-index: 1; }
@@ -76,7 +82,7 @@ html, body {
   letter-spacing: clamp(0.35rem, 1.6vw, 0.9rem);
   text-indent: clamp(0.35rem, 1.6vw, 0.9rem); /* balance letter-spacing */
   color: #f4f7ff;
-  text-shadow: 0 0 28px rgba(111, 243, 255, 0.35), 0 0 90px rgba(255, 179, 71, 0.18);
+  text-shadow: 0 0 28px rgba(111, 243, 255, 0.35), 0 0 90px rgba(255, 179, 71, 0.18), 0 2px 16px rgba(7, 10, 26, 0.95);
 }
 
 .tag {
@@ -86,7 +92,7 @@ html, body {
   text-indent: 0.32em;
   text-transform: uppercase;
   color: #9fb0e8;
-  text-shadow: 0 1px 12px rgba(7, 10, 26, 0.9);
+  text-shadow: 0 0 7px rgba(7, 10, 26, 0.95), 0 1px 12px rgba(7, 10, 26, 0.9);
 }
 
 .cta {
@@ -97,7 +103,7 @@ html, body {
   text-indent: 0.22em;
   text-transform: uppercase;
   color: #6ff3ff;
-  text-shadow: 0 1px 12px rgba(7, 10, 26, 0.9);
+  text-shadow: 0 0 7px rgba(7, 10, 26, 0.95), 0 1px 12px rgba(7, 10, 26, 0.9);
   animation: breathe 2.6s ease-in-out infinite;
 }
 
