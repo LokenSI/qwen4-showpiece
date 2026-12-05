@@ -324,6 +324,10 @@ html, body {
 /* ---------- small screens ---------- */
 @media (max-width: 480px) {
   .hud-left { gap: 0.5rem; }
+  /* QA10 top 2: trim the ~90px of dead sky above the wordmark in portrait so
+     the lockup reads composed with the re-centred system below it. The CTA
+     stays inside the ::after ellipse (25-37% vh) after the trim. */
+  #title { padding-top: max(4.5vh, 26px); }
   #gameover .cta, #title .cta { letter-spacing: 0.16em; text-indent: 0.16em; }
   #mute { width: 34px; height: 34px; }
   #hint {

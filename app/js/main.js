@@ -35,6 +35,11 @@ let run = createRun({ demo: true });
 let state = 'attract';          // attract | playing | gameover
 let paused = false;
 let aiT = 0.6;
+let demoAim = null;   // held aim the attract AI shows before firing (QA10)
+// ui generation: deferred hints (crash/lost lessons) must not survive a state
+// change — a 'lost' timer set during attract used to fire after startGame and
+// overwrite the opening "drag to aim" hint (found in QA10 self-test shots)
+let uiGen = 0;
 let gameoverT = 0;
 let best = 0;
 try { best = parseInt(localStorage.getItem('perihelion.best'), 10) || 0; } catch (e) { /* private mode */ }
@@ -81,10 +86,12 @@ function syncUI() {
 
 function startGame() {
   state = 'playing';
+  uiGen++;
   run = createRun({ demo: false });
   fx.clear();
   paused = false;
   aim.active = false;
+  demoAim = null;
   kbTouched = false;
   kbAim.angle = -1.0; kbAim.power = 0.75;
   syncUI();
@@ -95,9 +102,11 @@ function startGame() {
 
 function toAttract() {
   state = 'attract';
+  uiGen++;
   run = createRun({ demo: true });
   fx.clear();
   aiT = 0.7;
+  demoAim = null;
   syncUI();
 }
 
@@ -135,6 +144,9 @@ function currentAim() {
   if (state === 'playing' && kbTouched && run.probe.state === 'ready' && !paused) {
     return { active: true, angle: kbAim.angle, power: kbAim.power };
   }
+  // QA10 top 1+3: in attract the AI holds its aim for a beat before firing, so
+  // the dotted promise and ghost graze ring — the fantasy — are part of the loop
+  if (state === 'attract' && demoAim && run.probe.state === 'ready') return demoAim;
   return null;
 }
 
@@ -160,8 +172,14 @@ function handleEvent(e) {
       break;
     case 'score':
       fx.ring(e.x, e.y, e.color, 18, 14);
+      // QA10 top 1: attract shows the payoff too, muted so a scroller sees the
+      // score/multiplier fantasy without it competing with the wordmark
       if (state !== 'attract') {
         fx.popText(e.x, e.y - 34, '+' + e.pts, e.mult > 1 ? '#ffd76a' : '#dff6ff', 20);
+      } else {
+        fx.popText(e.x, e.y - 30, '+' + e.pts + (e.mult > 1 ? ' ×' + e.mult : ''),
+          e.mult > 1 ? 'rgba(255,215,106,0.72)' : 'rgba(223,246,255,0.62)', 15);
+        if (e.mult > 1) fx.shock(e.x, e.y, '#ffcf6e', 52);
       }
       fx.shake(2.5);
       if (e.mult >= 3) fx.hitstop(0.03); // brief time-dilation on a hot chain
@@ -171,6 +189,8 @@ function handleEvent(e) {
       fx.burst(e.x, e.y, { count: 10, speed: 160, color: '#ffd76a', ttl: 0.5, size: 7 });
       if (state !== 'attract') {
         fx.popText(e.x, e.y - 62, 'CLOSE +' + e.pts, '#ffd76a', 15);
+      } else {
+        fx.popText(e.x, e.y - 52, 'CLOSE +' + e.pts, 'rgba(255,215,106,0.55)', 12);
       }
       fx.shake(1.5);
       audio.closeSfx();
@@ -197,8 +217,9 @@ function handleEvent(e) {
       const deathHint = e.cause === 'sun'
         ? 'burned · bend the arc around the flame'
         : 'crashed · pass beside a planet, not through';
+      const gen = uiGen;
       setTimeout(() => {
-        if (state === 'playing' && !paused) showHint(deathHint, 2600);
+        if (gen === uiGen && state === 'playing' && !paused) showHint(deathHint, 2600);
       }, 520);
       kbTouched = false;   // no ghost keyboard preview after respawn (QA05)
       audio.crash();
@@ -210,8 +231,9 @@ function handleEvent(e) {
       fx.shake(3);
       fx.flash(0.05, '#8fb7ff');
       // QA07 minor 3: staggered like the crash hint — the loss reads first.
+      const genLost = uiGen;
       setTimeout(() => {
-        if (state === 'playing' && !paused) showHint('lost to space · stay in the system', 2600);
+        if (genLost === uiGen && state === 'playing' && !paused) showHint('lost to space · stay in the system', 2600);
       }, 520);
       kbTouched = false;
       audio.lost();
@@ -241,9 +263,16 @@ function updateSim(dt) {
     }
     if (run.probe.state === 'ready') {
       aiT -= dt;
+      // QA10: plan 0.55s early and hold the aim visible during the last of the
+      // wait — the promise ring and arc read as a player about to shoot
+      if (aiT <= 0.55 && !demoAim) {
+        const s = planShot(run);
+        demoAim = { active: true, angle: s.angle, power: s.power, tooShort: false };
+      }
       if (aiT <= 0) {
-        const shot = planShot(run);
+        const shot = demoAim || planShot(run);
         launchProbe(run, shot.angle, shot.power);
+        demoAim = null;
         aiT = 999;
       }
     }
@@ -325,6 +354,7 @@ function updateDebug(now, t0) {
   };
   const a = currentAim();
   dbg.aim = a ? { angle: +a.angle.toFixed(2), power: +a.power.toFixed(2) } : null;
+  dbg.pops = fx.tCount;   // live popup count — QA polls this for the attract payoff
   dbg.fps = Math.round(fpsEMA);
   dbg.frameMs = +frameMs.toFixed(1);
   dbg.muted = audio.isMuted();
@@ -340,6 +370,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   let dt = (now - last) / 1000;
   last = now;
+  if (window.__slow) dt *= window.__slow;   // debug slow-mo for visual QA
   if (dt > 0.1) dt = 0.1;
   if (dt <= 0) dt = 0.0001;
 

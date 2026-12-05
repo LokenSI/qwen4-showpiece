@@ -213,3 +213,50 @@ Next: commit, then playtester QA round 01.
   direction; the curve fades and reads as "continues"). Extending the horizon to 30 s would cost 7x sim per aim
   frame and draw an unreadable curve.
 - Next: art-director round 10 to confirm the attract scrim change holds the first impression; then final summary.
+
+## 00:20 — QA round 10 (art-director): PASS, first impression 4/5 — gate confirmed, no regressions
+- Report qa/10-art-director.md: cohesion 5, motion 4, feel 4, finish 4, originality 4; first impression 4/5. The
+  attract scrim reads "neutral-to-positive" — no regression from the round-09 fix. Protect: sun incandescence +
+  anamorphic streak, scrim subtlety, aim promise markers, pause dimming world+HUD, crash settling to clean navy,
+  zero console messages.
+- Top 3: (1) attract should show the chain/score payoff so a scroller sees the fantasy before clicking;
+  (2) portrait — sun sits right of optical centre (x≈260/390) with ~90px of dead sky above the wordmark;
+  (3) shape the attract graze flash like the in-play one (teal ghost ring + compact spark).
+
+## 00:33 — QA10 polish: attract shows the fantasy, portrait recomposed, stale hint timer fixed
+- Top 1+3 in one change: the attract AI now holds its aim for the last 0.55s of the wait (`demoAim` in main.js);
+  `currentAim()` returns it in attract and `drawAim` (never state-gated) draws the dotted promise + ghost graze
+  ring. Payoff too: attract-only muted "+N ×M" popups (alpha 0.55-0.72, size 15), gold shock on hot chains, small
+  CLOSE popup. The loop now sells the game before the click.
+- Top 2: portrait rescale in render.js — content window 640→760, right bleed 720→900, launcher margin 44→40.
+  Geometry first: sun-launcher screen separation is 350*s, so centre-ing the sun alone pushes the launcher
+  off-screen; only a smaller scale moves the sun inboard while orbits still fit. At 390×844 the sun goes 66%→56%
+  of width, launcher stays in the thumb zone, widest orbits still bleed off the right edge; 430×932 → 55%,
+  768×1024 → 51%. Plus a ≤480px `#title` padding trim (9vh/54px → 4.5vh/26px) killing the dead sky; the CTA stays
+  inside its ::after ellipse (12-phone-title.png reads composed).
+- Self-test found a real bug the agents never saw: a 'lost' hint timer armed during attract could fire after
+  startGame and overwrite the opening "drag to aim" hint (12-phone-play.png showed "LOST TO SPACE" at t≈1s of a
+  fresh run). Fixed with a `uiGen` generation counter; crash/lost deferred hints verify their generation. Also
+  added `window.__slow` debug slow-mo (same family as __lastPromise/__lastDeath) and `dbg.pops` so the 0.55s hold
+  window can be caught against ~1s SwiftShader screenshot latency.
+- One self-inflicted break caught in the same pass: two `const gen` declarations share one switch block scope —
+  a parse error that killed main.js on the first qa11 run (console error, dead page). Renamed to `genLost`; re-run
+  green. Lesson logged: switch cases are one block.
+- Verification /tmp/qa11.sh + /tmp/qa12.sh: aim-hold caught in both orientations (13-aim, 14-aim-land — dotted arc,
+  ghost graze ring and a "+100" popup in one frame), payoff popups caught (13-pop, 14-pop-land), portrait play hint
+  = "drag to aim · release to fly", console 0 errors / 0 warnings in every run.
+- Next: final summary and commit; no further QA rounds required (round 10 had no blockers, gate met).
+
+## 00:35 — Final summary
+- PERIHELION ships in `app/`: index.html + js/{main,render,fx,ai,audio}.js + css/ui.css, Canvas 2D with
+  pre-rendered sprites and 'lighter' compositing; three.js vendored and unused (brief says leave it). Self-contained:
+  no network, no web fonts, system type only.
+- The piece: drag-aim from the launcher, release to fly a gravity-assisted probe; graze planets (r*2.6 shell) to
+  chain score multipliers; three probes a run; attract mode is an AI-planned demo that now shows its aim promise and
+  muted payoff; keyboard/touch/mouse input, pause, gameover/retry, mute toggle after first gesture, localStorage best,
+  prefers-reduced-motion honored.
+- Ten QA rounds (playtester 01/03/05/07/09, art-director 02/04/06/08/10). Final playtester: SHIP, 0 blockers,
+  0 majors. Final art-director: first impression 4/5, no regressions. Gate met at round 10; rounds after that were
+  polish only, driven by the art-director's top three and by my own self-test shots.
+- Every minor across ten rounds was fixed or rejected with a reason recorded above; zero console messages in every
+  self-test run of the final build. Finished at 00:36 CET against a 01:47:34 CET deadline.
