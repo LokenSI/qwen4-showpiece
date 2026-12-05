@@ -39,9 +39,17 @@ let gameoverT = 0;
 let best = 0;
 try { best = parseInt(localStorage.getItem('perihelion.best'), 10) || 0; } catch (e) { /* private mode */ }
 
+// pointer parallax for background depth (background layers only; world stays put)
+const par = { x: 0, y: 0, tx: 0, ty: 0 };
+window.addEventListener('pointermove', (e) => {
+  par.tx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+  par.ty = (e.clientY / Math.max(1, window.innerHeight)) * 2 - 1;
+});
+
 const aim = { active: false, angle: -1.0, power: 0.7 };
 const kbAim = { active: false, angle: -1.0, power: 0.75 };
 let kbTouched = false;
+let kbHinted = false;
 
 // ---------- helpers ----------
 function resize() {
@@ -141,13 +149,13 @@ function handleEvent(e) {
       break;
     case 'score':
       fx.ring(e.x, e.y, e.color, 18, 14);
-      fx.popText(e.x, e.y - 26, '+' + e.pts, e.mult > 1 ? '#ffd76a' : '#dff6ff', 20);
+      fx.popText(e.x, e.y - 34, '+' + e.pts, e.mult > 1 ? '#ffd76a' : '#dff6ff', 20);
       fx.shake(2.5);
       audio.pass(e.mult);
       break;
     case 'close':
       fx.burst(e.x, e.y, { count: 10, speed: 160, color: '#ffd76a', ttl: 0.5, size: 7 });
-      fx.popText(e.x, e.y - 44, 'CLOSE +' + e.pts, '#ffd76a', 15);
+      fx.popText(e.x, e.y - 62, 'CLOSE +' + e.pts, '#ffd76a', 15);
       fx.shake(1.5);
       audio.closeSfx();
       break;
@@ -160,10 +168,15 @@ function handleEvent(e) {
       fx.shake(13);
       fx.hitstop(0.06);
       fx.flash(0.2, '#ffd9a0');
+      showHint('crashed · pass beside a planet, not through', 2600);
       audio.crash();
       break;
     case 'lost':
-      fx.burst(e.x, e.y, { count: 16, speed: 80, color: '#8fb7ff', ttl: 0.8, size: 8 });
+      fx.burst(e.x, e.y, { count: 22, speed: 110, color: '#8fb7ff', ttl: 0.9, size: 9 });
+      fx.ring(e.x, e.y, '#8fb7ff', 16, 14);
+      fx.shake(3);
+      fx.flash(0.05, '#8fb7ff');
+      showHint('lost to space · stay in the system', 2600);
       audio.lost();
       break;
     case 'gameover':
@@ -302,7 +315,10 @@ function frame(now) {
     }
   }
 
-  renderer.draw(run, fx, { t: now / 1000, aim: currentAim(), reduced });
+  const pk = reduced ? 0 : Math.min(1, dt * 2.2);
+  par.x += (par.tx - par.x) * pk;
+  par.y += (par.ty - par.y) * pk;
+  renderer.draw(run, fx, { t: now / 1000, aim: currentAim(), reduced, state, par });
   updateHUD();
   updateDebug(now, t0);
 }
@@ -326,10 +342,15 @@ bindInput(canvas, {
   onMove(wx, wy) {
     if (aim.active) updateAimFrom(wx, wy);
   },
-  onUp() {
+  onUp(wx, wy, moved) {
     if (!aim.active) return;
     aim.active = false;
     if (state !== 'playing' || paused) return;
+    if (moved < 14) {
+      // a bare click must not spend a probe
+      showHint('press, drag, then release', 1800);
+      return;
+    }
     if (run.probe.state === 'ready' && !aim.tooShort && aim.power > 0.07) {
       launchProbe(run, aim.angle, aim.power);
     } else {
@@ -358,6 +379,10 @@ bindInput(canvas, {
       return;
     }
     if (repeat) return;
+    if (!kbHinted && (key === 'ArrowLeft' || key === 'ArrowRight' || key === 'ArrowUp' || key === 'ArrowDown')) {
+      kbHinted = true;
+      showHint('arrows aim · space fires', 2600);
+    }
     const k = 0.05;
     if (key === 'ArrowLeft') { kbAim.angle -= k; kbTouched = true; }
     else if (key === 'ArrowRight') { kbAim.angle += k; kbTouched = true; }
@@ -385,6 +410,12 @@ window.addEventListener('orientationchange', resize);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && state === 'playing') togglePause(true);
 });
+
+// touch-first devices get tap copy instead of keyboard copy
+if (window.matchMedia('(pointer: coarse)').matches) {
+  document.getElementById('cta-title').textContent = 'tap to begin';
+  document.getElementById('cta-over').textContent = 'tap — fly again';
+}
 
 resize();
 syncUI();
